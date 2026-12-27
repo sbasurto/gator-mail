@@ -104,6 +104,7 @@ as $function$
         'parent', coalesce(p.carpeta_imap, ''), 'root', c.carpeta_raiz,
         'depth', c.carpeta_nivel, 'unread', c.carpeta_no_leidos, 'total', c.carpeta_total,
         'uidValidity', c.carpeta_uidvalidity, 'uidNext', c.carpeta_uidnext,
+        'revision', c.carpeta_actualizada,
         'modSeq', c.carpeta_modseq, 'recipientsCached', not exists (
             select 1 from public.mail_mensajes_resumen r where r.carpeta_id = c.carpeta_id
                 and (r.mensaje_para is null or r.mensaje_cc is null or r.mensaje_cco is null)), 'cached', (
@@ -124,14 +125,19 @@ as $function$
 declare
     payload jsonb := v_json::jsonb;
     v_folder_id bigint;
+    v_revision timestamptz;
     v_reset boolean := coalesce((payload ->> 'reset')::boolean, false);
     v_uidvalidity bigint := coalesce((payload ->> 'uidValidity')::bigint, 0);
 begin
-    select c.carpeta_id into v_folder_id
+    select c.carpeta_id, c.carpeta_actualizada into v_folder_id, v_revision
       from public.mail_carpetas c
      where c.carpeta_activa
        and lower(concat(c.usuario_id, '@', c.mail_domain)) = lower(btrim(payload ->> 'email'))
-       and c.carpeta_imap = payload ->> 'folder';
+       and c.carpeta_imap = payload ->> 'folder' for update;
+    -- An action committed while the IMAP snapshot was in flight. Retry on the next cycle.
+    if payload ->> 'revision' is not null and (payload ->> 'revision')::timestamptz <> v_revision then
+        return json_build_object('codigo', '0', 'skipped', true)::text;
+    end if;
     if v_folder_id is null or v_uidvalidity <= 0
             or jsonb_typeof(payload -> 'messages') <> 'array'
             or jsonb_array_length(payload -> 'messages') > 100000 then
@@ -139,7 +145,12 @@ begin
     end if;
 
     if v_reset then
-        delete from public.mail_mensajes_resumen where carpeta_id = v_folder_id;
+        -- A vanished UID must not evict the bodies of surviving messages.
+        delete from public.mail_mensajes_resumen r
+         where r.carpeta_id = v_folder_id
+           and (r.mensaje_uidvalidity <> v_uidvalidity or not exists (
+               select from jsonb_to_recordset(payload -> 'messages') m(uid bigint)
+                where m.uid = r.mensaje_uid));
     end if;
 
     insert into public.mail_mensajes_resumen (

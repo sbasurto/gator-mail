@@ -13,8 +13,7 @@ El buzón pagina 20 mensajes de forma predeterminada y permite mostrar 20, 40,
 La redacción admite Para, CC y CCO, con selección múltiple desde el directorio
 de contactos asociado a los grupos del usuario.
 
-No utiliza Roundcube, no guarda contraseñas IMAP por usuario y no interpreta
-HTML recibido. Keycloak autentica al usuario y el mismo token OAuth2 abre su
+Keycloak autentica al usuario y el mismo token OAuth2 abre su
 buzón en Dovecot mediante XOAUTH2. Exim recibe el envío por SMTPS desde la IP
 autorizada de la aplicación, con el remitente fijado al buzón autenticado y sin
 almacenar contraseñas por usuario.
@@ -65,40 +64,67 @@ y registrar exactamente los URI de retorno usados por cada entorno.
 El tema anterior de entrada y salida se encuentra en `keycloak-theme/gator-mail`.
 El login estándar por aplicación está en [`keycloak-theme/gator-standard`](keycloak-theme/gator-standard/README.md), con nombre y logo de la configuración existente.
 
-Las carpetas IMAP se guardan en la tabla jerárquica `mail_carpetas`; el script
-idempotente para crearla está en `db/mail_carpetas.sql`.
-El listado de carpetas y mensajes se sirve desde la caché reconstruible de
-`db_gatormail`, instalada con `db/mail_cache.sql`. Conserva remitente,
-destinatarios Para/CC/CCO, asunto, fecha, estado leído y la identidad IMAP `(carpeta, UIDVALIDITY, UID)`;
-los cuerpos y adjuntos permanecen exclusivamente en Dovecot.
+## Arquitectura híbrida de Gator Mail
 
-**Entrada** abre la última lista de PostgreSQL sin esperar a IMAP. Para traer
-mensajes nuevos o llenar por primera vez un buzón vacío, pulsa **Mostrar**.
-Las demás carpetas conservan la actualización al pulsarlas.
-No hay sondeo periódico. Abrir el correo, paginar, filtrar por encabezados
-(De, Para, CC, CCO y Asunto), fecha o estado y limpiar filtros usan PostgreSQL.
-Contenido, adjuntos y destacados requieren consultar IMAP y se limitan a
-mensajes anteriores al último `UIDNEXT` guardado. Al entrar en una bandeja se muestra el listado desde PostgreSQL y se
-solicita el primer mensaje aparte en modo de solo lectura, salvo en Borradores
-o si la vista previa está oculta. Un clic cambia el lector y el doble clic
-lo amplía sin recargar la bandeja. Marcar, mover o eliminar actualiza
-la selección en caché. La carpeta de destino refleja el cambio al actualizarla.
+Dovecot conserva el mensaje MIME original y el estado oficial de cada buzón.
+PostgreSQL mantiene una copia reconstruible para consultar el correo.
 
-Las siguientes actualizaciones usan `UIDNEXT` y
-`MODSEQ`. Si cambia `UIDVALIDITY` o se detecta una eliminación, se reconstruye
-únicamente la carpeta afectada. Abrir, responder, mover, eliminar y descargar
-siguen operando primero en IMAP y actualizan PostgreSQL sólo después del éxito.
-La prueba reversible del esquema está en `db/mail_cache_test.sql`.
-En Enviados, el listado muestra los destinatarios y conserva el remitente en el
-detalle y en el título de la fila. La búsqueda incluye nombres y direcciones de
-Para/CC/CCO, remitente y asunto. Antes del WAR, aplicar el cambio canónico
-`deploy/schema/changes/app/mail_mensajes_resumen/20261102_004__cache_recipient_headers.sql`
-y publicar `mail/postgresql/mail_pg_cache.sql` desde `internal`, mediante el
-deployer. En instalaciones nuevas, crear primero `mail_carpetas`, aplicar ese
-cambio y después instalar las funciones de caché. Los encabezados antiguos se
-rehidratan desde IMAP al actualizar cada carpeta; los valores NULL identifican esa
-actualización pendiente. `db/mail_sent_test.sql` verifica búsqueda, paginación,
-aislamiento entre buzones e hidratación en una base desechable con dos usuarios.
+![Arquitectura de Gator Mail con Dovecot, PostgreSQL y archivos privados](docs/diagramas/arquitectura-gator-mail.png)
+
+**Lectura y búsqueda.** Las carpetas, los contadores y los encabezados se consultan en
+`mail_carpetas` y `mail_mensajes_resumen`. La búsqueda incluye remitente, Para, CC,
+CCO, asunto, fecha y estado. En Enviados se muestran los destinatarios.
+`mail_mensajes_contenido` guarda el mensaje procesado por el lector, incluidos texto,
+HTML, encabezados y metadatos de adjuntos. La vista previa conserva el estado de
+lectura. Al abrir, imprimir, responder o reenviar se reutiliza la copia disponible.
+Si falta, se recupera por IMAP. El filtro de contenido busca en PostgreSQL cuando
+la carpeta está completa. Mientras se llena, ese filtro consulta IMAP, al igual
+que los filtros de destacados y adjuntos.
+
+**Sincronización.** Al entrar al buzón se programa una tarea por cuenta en la
+instancia de Mail. Comienza tras dos segundos y espera un minuto entre rondas.
+Revisa Entrada, la carpeta seleccionada y otra por turno. Cada 15 rondas revisa
+el árbol de carpetas. Recupera hasta ocho cuerpos pendientes por carpeta y ronda
+con `PEEK`. La tarea usa la sesión verificada y se detiene al cerrar sesión o
+caducar el token. Volver a la bandeja la reactiva. **Mostrar** fuerza una consulta
+inmediata. La pantalla refleja los cambios externos al volver a consultar la lista.
+
+Cada mensaje se identifica por buzón, carpeta, `UIDVALIDITY` y `UID`. Se consultan
+altas con `UIDNEXT` y cambios de estado con `MODSEQ` cuando está disponible.
+Tras una eliminación se concilia la carpeta y se conservan las copias que siguen
+vigentes. Un cambio de `UIDVALIDITY` invalida la generación anterior. Las acciones
+de marcar, mover y eliminar pasan por Dovecot primero. Tras su confirmación se
+actualizan los contadores de las filas afectadas y se prioriza el destino.
+
+**Adjuntos.** La primera descarga guarda hasta 1 MiB en `mail_mensajes_adjuntos`.
+Los mayores, hasta el límite de 25 MiB, se guardan en archivos privados con UUID.
+La tabla registra la referencia, el tamaño y la huella SHA-256. Si falta un archivo
+o falla la verificación, se vuelve a descargar desde Dovecot. Configure
+`GATOR_MAIL_ATTACHMENT_DIR` como ruta absoluta y exclusiva de la base, fuera de
+la raíz web, propiedad del servicio con permisos `0700`. Por defecto se usa
+`gator-mail-attachments` bajo `java.io.tmpdir`. Se reserva 1 GiB libre antes de
+escribir. Cada hora se retiran archivos propios sin referencia con más de una hora
+de antigüedad. Proteja la base y sus respaldos como el propio buzón.
+
+### Instalación y pruebas
+
+Antes del WAR, aplique en `db_gatormail` los cambios canónicos de `internal`
+mediante `gator-deployer`. En una base nueva instale primero `db/mail_carpetas.sql`.
+Aplique en orden los cambios de `deploy/schema/changes/app` para
+`mail_mensajes_resumen/20261102_004__cache_recipient_headers.sql`,
+`mail_mensajes_contenido/20261227_031__contenido_correo.sql` y
+`mail_mensajes_adjuntos/20261227_032__adjuntos_correo.sql`. Publique después
+las funciones de `mail/postgresql/mail_pg_cache.sql`, reflejadas en
+`db/mail_cache.sql`. Repita la validación del esquema antes de instalar el WAR.
+
+En una base desechable con el esquema de Mail y dos usuarios, ejecute
+`db/mail_cache_test.sql`, `db/mail_sent_test.sql` y `db/mail_hybrid_test.sql`
+con `psql -v ON_ERROR_STOP=1`. Para la prueba JDBC use los usuarios
+`first@test.invalid` y `second@test.invalid`, defina `PGUSER`, `PGPASSWORD`
+y el puerto de la instancia desechable en `PGPORT`. Ejecute
+`./gradlew hybridMailTest`. La prueba crea carpetas temporales y verifica
+aislamiento, búsqueda, contadores, integridad y limpieza de adjuntos.
+
 El tablero calcula los remitentes de los últimos siete días y los históricos
 con `db/mail_sender_rankings.sql`, exclusivamente a partir de la caché de Entrada.
 El benchmark reversible `db/mail_cache_benchmark.sql` mide listado y rankings

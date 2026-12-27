@@ -91,6 +91,45 @@ public final class MailServlet extends HttpServlet {
     // ponytail: locks coordinate one JVM; use a shared lock if multiple nodes edit the same mailbox.
     private final Map<String, Object> composeLocks = new ConcurrentHashMap<>();
 
+    private MailCache cache;
+    private MailReader reader;
+    private MailRefresh background;
+
+    @Override public void init() {
+        cache = MailCache.configured(getServletContext().getInitParameter("gappContactsDbFile"));
+        reader = new MailReader(cache, imap);
+        background = new MailRefresh(this::refreshMailbox);
+        background.collect(cache);
+    }
+
+    @Override public void destroy() {
+        if (background != null) background.close();
+    }
+
+    private void refreshMailbox(String mailbox, String selected, String token, int cycle) throws Exception {
+        var folders = cachedFolders(mailbox);
+        if (folders.isEmpty() || cycle % 15 == 14 || folders.stream().noneMatch(f -> f.name().equals(selected))) {
+            syncFolders(mailbox, token, false);
+            folders = cachedFolders(mailbox);
+        }
+        var targets = new java.util.LinkedHashSet<String>();
+        targets.add("INBOX");
+        targets.add(selected);
+        if (!folders.isEmpty()) targets.add(folders.get(cycle % folders.size()).name());
+        for (String folder : targets) {
+            if (Thread.currentThread().isInterrupted()) return;
+            if (folders.stream().noneMatch(f -> f.name().equals(folder))) continue;
+            try {
+                syncFolder(mailbox, folder, token);
+                imap.prefetch(mailbox, folder, token, cache);
+            } catch (AuthenticationFailedException denied) {
+                throw denied;
+            } catch (Exception error) {
+                getServletContext().log("Se reintentará una carpeta: " + error.getClass().getSimpleName());
+            }
+        }
+    }
+
     @Override protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
         process(request, response);
     }
@@ -1015,8 +1054,8 @@ public final class MailServlet extends HttpServlet {
             if (!"0".equals(request.getParameter("value")) && !"1".equals(request.getParameter("value")))
                 throw new IllegalArgumentException("Valor inválido");
             boolean value = "1".equals(request.getParameter("value"));
-            imap.setFlag(mailbox, folder, ids, "star".equals(flag), value, token);
-            if ("seen".equals(flag)) updateCachedSelection(mailbox, folder, ids, value);
+            imap.setFlag(mailbox, folder, ids, "star".equals(flag), value, token, 0);
+            if ("seen".equals(flag)) updateCachedSelection(mailbox, folder, ids, value, null);
             response.getWriter().print("{\"ok\":true}");
         }
         return true;
@@ -1033,19 +1072,24 @@ public final class MailServlet extends HttpServlet {
             String accessToken) throws Exception {
         String requested = request.getParameter("folder");
         String action = request.getParameter("action");
+        List<ImapMailbox.FolderInfo> folders = cachedFolders(mailbox);
         boolean refresh = refreshFolder(action, requested, request.getParameter("nav"));
         if (refresh) {
             String target = requested == null || requested.isBlank() ? "INBOX" : requested;
-            if (!"1".equals(request.getParameter("nav"))
-                    || cachedFolders(mailbox).stream().noneMatch(f -> f.name().equals(target)))
-                syncFolders(mailbox, accessToken);
-            syncFolder(mailbox, target, accessToken);
+            boolean manual = !"1".equals(request.getParameter("nav"));
+            var known = folders.stream().filter(f -> f.name().equals(target)).findFirst();
+            if (manual || known.isEmpty()) syncFolders(mailbox, accessToken);
+            if (manual || known.isEmpty() || known.get().uidValidity() <= 0) {
+                syncFolder(mailbox, target, accessToken);
+                folders = cachedFolders(mailbox);
+            }
         }
-        List<ImapMailbox.FolderInfo> folders = cachedFolders(mailbox);
+        var available = folders;
         ImapMailbox.FolderInfo selected = folders.stream().filter(folder -> folder.name().equals(requested))
-                .findFirst().orElseGet(() -> folders.stream().filter(folder -> folder.name().equalsIgnoreCase("INBOX"))
+                .findFirst().orElseGet(() -> available.stream().filter(folder -> folder.name().equalsIgnoreCase("INBOX"))
                         .findFirst().orElseGet(MailServlet::emptyInbox));
         String folderName = selected.name();
+        background.watch(mailbox, folderName, request.getSession(false));
         String query = searchQuery(request.getParameter("q"));
         int size = rememberedPageSize(request, request.getSession());
         model.put("folderMenus", folderMenus(folders, folderName, size));
@@ -1087,7 +1131,7 @@ public final class MailServlet extends HttpServlet {
             if (!"compose".equals(action) && !"editDraft".equals(action)) {
                 String uid = request.getParameter("uid");
                 if (uid == null || !uid.matches("[0-9]+")) throw new IllegalArgumentException("Mensaje inválido");
-                ImapMailbox.Mail mail = imap.read(mailbox, folderName, Long.parseLong(uid), accessToken);
+                ImapMailbox.Mail mail = reader.read(mailbox, folderName, Long.parseLong(uid), accessToken, false);
                 if (mail == null) throw new IllegalArgumentException("Mensaje inexistente");
                 model.put("composeCancelHref", mailboxHref(folderName, query, page(request.getParameter("page")), size)
                         + "&uid=" + uid);
@@ -1111,7 +1155,9 @@ public final class MailServlet extends HttpServlet {
         if (panel && (!folderName.equals(requested) || uid == null || !uid.matches("[1-9][0-9]{0,17}")))
             throw new IllegalArgumentException("Mensaje inválido");
         var search = panel ? null : poolSearch(request);
-        boolean remote = !panel && needsImapSearch(request);
+        boolean remote = !panel && needsImapSearch(request)
+                && ("1".equals(request.getParameter("star")) || "1".equals(request.getParameter("files"))
+                    || !reader.localSearch(mailbox, selected));
         ImapMailbox.MessagePage result;
         if (panel || folders.isEmpty() || (remote && selected.uidNext() <= 1))
             result = new ImapMailbox.MessagePage(List.of(), 0, 1, size, true);
@@ -1130,11 +1176,11 @@ public final class MailServlet extends HttpServlet {
         model.put("correspondentLabel", MailLabels.TEXT.get("Enviados".equals(selected.label()) ? "To" : "From"));
 
         boolean peek = panel && "1".equals(request.getParameter("peek"));
-        model.put("loadDetails", !panel && (refresh || remote || uid != null));
+        model.put("loadDetails", !panel && ((refresh && !"1".equals(request.getParameter("nav"))) || remote || uid != null));
         if (uid != null && uid.matches("[0-9]+")) {
             ImapMailbox.Mail mail = null;
             try {
-                mail = imap.read(mailbox, folderName, Long.parseLong(uid), accessToken, peek);
+                mail = reader.read(mailbox, folderName, Long.parseLong(uid), accessToken, peek);
             } catch (Exception error) {
                 if (!peek || causedBy(error, AuthenticationFailedException.class)
                         || causedBy(error, OAuthServlet.ReauthenticationRequired.class)) throw error;
@@ -1280,8 +1326,9 @@ public final class MailServlet extends HttpServlet {
         }
         String folder = request.getParameter("folder");
         long[] ids = uids(request.getParameterValues("uid"));
-        imap.deleteMessages(mailbox, folder, ids, accessToken);
-        updateCachedSelection(mailbox, folder, ids, null);
+        String destination = imap.deleteMessages(mailbox, folder, ids, accessToken);
+        updateCachedSelection(mailbox, folder, ids, null, destination);
+        background.prioritize(mailbox, destination, session);
         String query = searchQuery(request.getParameter("q"));
         response.sendRedirect(mailboxHref(folder, query, page(request.getParameter("page")),
                 pageSize(request.getParameter("size"))));
@@ -1308,7 +1355,8 @@ public final class MailServlet extends HttpServlet {
                 }
             }
             imap.moveMessages(mailbox, source, target, selectedIds, accessToken);
-            updateCachedSelection(mailbox, source, selectedIds, null);
+            updateCachedSelection(mailbox, source, selectedIds, null, target);
+            background.prioritize(mailbox, target, session);
             response.sendRedirect("mail?folder=" + url(source));
         } catch (IllegalArgumentException error) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST, "No fue posible mover el mensaje");
@@ -1647,7 +1695,7 @@ public final class MailServlet extends HttpServlet {
         if (!"attachment".equals(request.getParameter("action"))) return false;
         long uid = Long.parseLong(request.getParameter("uid"));
         if (uid <= 0) throw new IllegalArgumentException("Adjunto inválido");
-        ImapMailbox.Download download = imap.download(mailbox, request.getParameter("folder"), uid,
+        ImapMailbox.Download download = reader.download(mailbox, request.getParameter("folder"), uid,
                 request.getParameter("part"), accessToken);
         response.reset();
         response.setHeader("Cache-Control", "private, no-store");
@@ -1664,7 +1712,7 @@ public final class MailServlet extends HttpServlet {
         if (!"print".equals(request.getParameter("action"))) return false;
         String uid = request.getParameter("uid");
         if (uid == null || !uid.matches("[0-9]+")) throw new IllegalArgumentException("Mensaje inválido");
-        ImapMailbox.Mail mail = imap.read(mailbox, request.getParameter("folder"), Long.parseLong(uid), accessToken);
+        ImapMailbox.Mail mail = reader.read(mailbox, request.getParameter("folder"), Long.parseLong(uid), accessToken, false);
         if (mail == null) throw new IllegalArgumentException("Mensaje inexistente");
         response.reset();
         response.setContentType("text/html;charset=UTF-8");
@@ -1716,7 +1764,7 @@ public final class MailServlet extends HttpServlet {
         String uid = request.getParameter("sourceUid");
         if (folder == null || folder.isBlank() || uid == null || uid.isBlank()) return result;
         if (!uid.matches("[0-9]+")) throw new IllegalArgumentException("Mensaje original inválido");
-        ImapMailbox.Mail source = imap.read(mailbox, folder, Long.parseLong(uid), accessToken);
+        ImapMailbox.Mail source = reader.read(mailbox, folder, Long.parseLong(uid), accessToken, false);
         if (source == null) throw new IllegalArgumentException("Mensaje original inexistente");
         String[] requested = request.getParameterValues("sourceAttachment");
         if (requested == null) return result;
@@ -1726,7 +1774,7 @@ public final class MailServlet extends HttpServlet {
         long total = result.stream().mapToLong(upload -> upload.data().length).sum();
         for (ImapMailbox.Attachment attachment : source.attachments()) {
             if (!selected.contains(attachment.part())) continue;
-            ImapMailbox.Download download = imap.download(mailbox, folder, Long.parseLong(uid), attachment.part(), accessToken);
+            ImapMailbox.Download download = reader.download(mailbox, folder, Long.parseLong(uid), attachment.part(), accessToken);
             if (result.size() >= 10 || (total += download.data().length) > 25 * 1024 * 1024)
                 throw new IllegalArgumentException("Máximo 10 archivos y 25 MB en total");
             result.add(upload(download.name(), attachment.type(), download.data(), false));
@@ -1746,7 +1794,7 @@ public final class MailServlet extends HttpServlet {
         String uid = request.getParameter("uid");
         if (!"GET".equals(request.getMethod()) || uid == null || !uid.matches("[0-9]{1,18}"))
             throw new IllegalArgumentException("Mensaje inválido");
-        ImapMailbox.Mail mail = imap.read(mailbox, request.getParameter("folder"), Long.parseLong(uid), accessToken, true);
+        ImapMailbox.Mail mail = reader.read(mailbox, request.getParameter("folder"), Long.parseLong(uid), accessToken, true);
         if (mail == null) throw new IllegalArgumentException("Mensaje inexistente");
         String original = !mail.html() ? "<pre>" + htmlText(mail.body()) + "</pre>"
                 : mail.originalHtml().isBlank() ? mail.body() : mail.originalHtml();
@@ -1928,10 +1976,14 @@ public final class MailServlet extends HttpServlet {
     }
 
     private void syncFolders(String mailbox, String accessToken) throws Exception {
+        syncFolders(mailbox, accessToken, true);
+    }
+
+    private void syncFolders(String mailbox, String accessToken, boolean interactive) throws Exception {
         JsonObject value = json("email", mailbox);
         var folders = new com.google.gson.JsonArray();
         int order = 0;
-        for (ImapMailbox.FolderInfo folder : imap.folders(mailbox, accessToken)) {
+        for (ImapMailbox.FolderInfo folder : imap.folders(mailbox, accessToken, interactive)) {
             JsonObject item = new JsonObject();
             item.addProperty("name", folder.name());
             item.addProperty("label", folder.label());
@@ -1962,10 +2014,11 @@ public final class MailServlet extends HttpServlet {
                 || !cached.get("recipientsCached").getAsBoolean() ? null
                 : new ImapMailbox.CacheState(cached.get("uidValidity").getAsLong(),
                         cached.get("uidNext").getAsLong(), cached.get("modSeq").getAsLong(),
-                        cached.get("cached").getAsInt());
+                        cached.get("cached").getAsInt(), cached.get("unread").getAsInt());
         ImapMailbox.MessageSync sync = imap.syncMessages(mailbox, folderName, state, accessToken);
         JsonObject value = json("email", mailbox);
         value.addProperty("folder", folderName);
+        value.add("revision", cached.get("revision"));
         value.addProperty("uidValidity", sync.uidValidity());
         value.addProperty("uidNext", sync.uidNext());
         value.addProperty("modSeq", sync.modSeq());
@@ -1989,20 +2042,23 @@ public final class MailServlet extends HttpServlet {
         checked(mailDbCall("mail_fn_cache_mensajes_guardar", gson.toJson(value)));
     }
 
-    // Only headers present in PostgreSQL. Always scope before counting and paginating.
-    private static final String FILTERED_HEADERS = """
+    // Scope the search to the active mailbox before counting and paginating.
+    static final String FILTERED_HEADERS = """
             with params as (select ?::jsonb as p), matches as (
                 select r.mensaje_resumen_id, r.mensaje_fecha, r.mensaje_uid
                 from public.mail_mensajes_resumen r
                 join public.mail_carpetas c using (carpeta_id)
                 cross join params
                 where c.carpeta_activa and lower(concat(c.usuario_id,'@',c.mail_domain)) = lower(p->>'email')
-                  and c.carpeta_imap = p->>'folder'
+                  and c.carpeta_imap = p->>'folder' and c.carpeta_uidvalidity = r.mensaje_uidvalidity
                   and strpos(lower(r.mensaje_remitente), lower(p->>'matchFrom')) > 0
                   and strpos(lower(coalesce(r.mensaje_para,'')), lower(p->>'matchTo')) > 0
                   and strpos(lower(coalesce(r.mensaje_cc,'')), lower(p->>'matchCc')) > 0
                   and strpos(lower(coalesce(r.mensaje_cco,'')), lower(p->>'matchBcc')) > 0
                   and strpos(lower(r.mensaje_asunto), lower(p->>'matchSubject')) > 0
+                  and (p->>'matchBody' = '' or exists (
+                        select from public.mail_mensajes_contenido b where b.mensaje_resumen_id=r.mensaje_resumen_id
+                            and strpos(b.texto, p->>'matchBody') > 0))
                   and (p->>'query' = '' or strpos(lower(concat_ws(chr(10),r.mensaje_remitente,
                         r.mensaje_para,r.mensaje_cc,r.mensaje_cco,r.mensaje_asunto)),lower(p->>'query')) > 0)
                   and (p->>'status' is null or r.mensaje_leido = (p->>'status' = 'read'))
@@ -2028,6 +2084,7 @@ public final class MailServlet extends HttpServlet {
         filters.addProperty("query", query);
         for (String field : List.of("matchFrom", "matchTo", "matchCc", "matchBcc", "matchSubject"))
             filters.addProperty(field, searchQuery(request.getParameter(field)));
+        filters.addProperty("matchBody", MailCache.normalize(searchQuery(request.getParameter("matchBody"))));
         String status = request.getParameter("status");
         if ("read".equals(status) || "unread".equals(status)) filters.addProperty("status", status);
         for (String field : List.of("since", "until")) {
@@ -2082,9 +2139,22 @@ public final class MailServlet extends HttpServlet {
     }
 
     // Apply only the successful IMAP operation. A folder sync here would also import unrelated mail.
-    private void updateCachedSelection(String mailbox, String folder, long[] ids, Boolean seen) throws Exception {
+    private void updateCachedSelection(String mailbox, String folder, long[] ids, Boolean seen, String destination) throws Exception {
         GappSQLStatement statement = new GappSQLStatement();
-        statement.setQuery("""
+        statement.setQuery(SELECTION_SQL);
+        statement.addParam(mailbox);
+        statement.addParam(folder);
+        statement.addParam(seen == null ? "" : seen.toString());
+        statement.addParam(gson.toJson(ids));
+        statement.addParam(destination == null ? "" : destination);
+        ADO database = new ADO(getServletContext().getInitParameter("gappContactsDbFile"), true);
+        try (java.sql.ResultSet rows = database.executePreparedStmtRset(statement);
+                java.sql.Statement prepared = rows == null ? null : rows.getStatement()) {
+            if (rows == null) throw new IllegalStateException("No fue posible actualizar la caché de correo");
+        } finally { database.close(); }
+    }
+
+    static final String SELECTION_SQL = """
                 with scope as (
                     select carpeta_id from public.mail_carpetas
                     where carpeta_activa and lower(concat(usuario_id,'@',mail_domain)) = lower(?)
@@ -2104,21 +2174,17 @@ public final class MailServlet extends HttpServlet {
                 ), counts as (
                     select carpeta_id,sum(delta) as delta,sum(unread) as unread
                     from (select * from removed union all select * from marked) changes group by carpeta_id
+                    union all
+                    select dest.carpeta_id, -sum(d.delta), -sum(d.unread)
+                    from removed d join public.mail_carpetas src on src.carpeta_id=d.carpeta_id
+                    join public.mail_carpetas dest on dest.usuario_id=src.usuario_id and dest.mail_domain=src.mail_domain
+                        and dest.carpeta_activa and dest.carpeta_imap=? and dest.carpeta_id<>src.carpeta_id
+                    group by dest.carpeta_id
                 )
                 update public.mail_carpetas c set carpeta_total = greatest(0, c.carpeta_total + counts.delta),
                     carpeta_no_leidos = greatest(0, c.carpeta_no_leidos + counts.unread), carpeta_actualizada = now()
                 from counts where c.carpeta_id = counts.carpeta_id returning c.carpeta_id
-                """);
-        statement.addParam(mailbox);
-        statement.addParam(folder);
-        statement.addParam(seen == null ? "" : seen.toString());
-        statement.addParam(gson.toJson(ids));
-        ADO database = new ADO(getServletContext().getInitParameter("gappContactsDbFile"), true);
-        try (java.sql.ResultSet rows = database.executePreparedStmtRset(statement);
-                java.sql.Statement prepared = rows == null ? null : rows.getStatement()) {
-            if (rows == null) throw new IllegalStateException("No fue posible actualizar la caché de correo");
-        } finally { database.close(); }
-    }
+                """;
 
     private void markRead(String mailbox, String folder, long uid) {
         JsonObject value = json("email", mailbox);

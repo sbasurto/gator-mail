@@ -123,3 +123,16 @@ tasks.register('oauthRefreshSelfTest', JavaExec) {
     }
 }
 tasks.named('check') { dependsOn oauthRefreshSelfTest }
+
+// Explicit opt-in for an isolated database with fixture mailboxes.
+tasks.register('hybridMailTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'gator.mail.HybridMailSelfCheck'
+    enableAssertions = true
+    doFirst {
+        int port = Integer.parseInt(System.getenv('PGPORT'))
+        if (port == 5432 || port < 1024 || port > 65535) throw new GradleException('Use a disposable PostgreSQL port')
+        args "jdbc:postgresql://127.0.0.1:${port}/db_gatormail"
+    }
+}

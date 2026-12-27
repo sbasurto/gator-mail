@@ -99,7 +99,7 @@ final class ImapMailbox {
     record MessagePage(List<Summary> messages, int total, int page, int size, boolean recipientsCached) {
     }
 
-    record CacheState(long uidValidity, long uidNext, long modSeq, int cached) { }
+    record CacheState(long uidValidity, long uidNext, long modSeq, int cached, int unread) { }
 
     record MessageSync(long uidValidity, long uidNext, long modSeq, int total, int unread,
             boolean reset, List<Summary> messages) { }
@@ -133,9 +133,9 @@ final class ImapMailbox {
     private final String smtpHost = env("GATOR_MAIL_SMTP_HOST", "mail.soft-gator.com");
     private final int smtpPort = Integer.parseInt(env("GATOR_MAIL_SMTP_PORT", "465"));
 
-    List<FolderInfo> folders(String mailbox, String accessToken) throws Exception {
+    List<FolderInfo> folders(String mailbox, String accessToken, boolean interactive) throws Exception {
         try (Store store = connect(mailbox, accessToken)) {
-            promoteSpam(store);
+            if (interactive) promoteSpam(store);
             List<FolderInfo> result = new ArrayList<>();
             for (Folder folder : store.getDefaultFolder().list("*")) {
                 if ((folder.getType() & Folder.HOLDS_MESSAGES) == 0) continue;
@@ -241,9 +241,10 @@ final class ImapMailbox {
         }
     }
 
-    void setFlag(String mailbox, String name, long[] ids, boolean star, boolean value, String token) throws Exception {
+    void setFlag(String mailbox, String name, long[] ids, boolean star, boolean value, String token, long validity) throws Exception {
         try (Store store = connect(mailbox, token); Folder raw = folder(store, name)) {
             raw.open(Folder.READ_WRITE);
+            checkValidity(raw, validity);
             Message[] matches = ((UIDFolder) raw).getMessagesByUID(ids);
             if (matches.length != ids.length || Arrays.asList(matches).contains(null))
                 throw new IllegalArgumentException("Mensaje inexistente");
@@ -307,7 +308,8 @@ final class ImapMailbox {
             } else {
                 Message[] added = uidNext > state.uidNext()
                         ? folder.getMessagesByUID(state.uidNext(), UIDFolder.LASTUID) : new Message[0];
-                if (state.cached() + added.length != total) {
+                if (state.cached() + added.length != total || uidNext < state.uidNext()
+                        || (modSeq == 0 && unread != state.unread())) {
                     reset = true;
                     selected = folder.getMessages();
                 } else {
@@ -362,38 +364,68 @@ final class ImapMailbox {
         catch (Exception unsupportedCondstore) { return 0; }
     }
 
-    Mail read(String mailbox, String folderName, long uid, String accessToken) throws Exception {
-        return read(mailbox, folderName, uid, accessToken, false);
+    private static void checkValidity(Folder folder, long expected) throws Exception {
+        if (expected > 0 && ((UIDFolder) folder).getUIDValidity() != expected)
+            throw new IllegalArgumentException("La carpeta cambió, actualiza el listado");
     }
 
-    Mail read(String mailbox, String folderName, long uid, String accessToken, boolean peek) throws Exception {
+    Mail read(String mailbox, String folderName, long uid, String accessToken, boolean peek, long validity)
+            throws Exception {
         try (Store store = connect(mailbox, accessToken); Folder folder = folder(store, folderName)) {
             folder.open(peek ? Folder.READ_ONLY : Folder.READ_WRITE);
+            checkValidity(folder, validity);
             Message message = ((UIDFolder) folder).getMessageByUID(uid);
             if (message == null) return null;
             if (peek) ((org.eclipse.angus.mail.imap.IMAPMessage) message).setPeek(true);
-            Parsed parsed = parse(message);
+            Mail mail = content(message);
             if (!peek) message.setFlag(Flags.Flag.SEEN, true);
-            String body = parsed.html.isBlank() ? parsed.plain : inlineImages(parsed.html, parsed.images);
-            return new Mail(addresses(message.getFrom()), addresses(message.getReplyTo()),
-                    addresses(message.getRecipients(Message.RecipientType.TO)),
-                    addresses(message.getRecipients(Message.RecipientType.CC)), text(message.getSubject(), "(Sin asunto)"),
-                    message.getSentDate() == null ? Instant.EPOCH : message.getSentDate().toInstant(),
-                    body, parsed.plain, parsed.originalHtml, headers((MimeMessage) message), !parsed.originalHtml.isBlank(),
-                    List.copyOf(parsed.attachments), parsed.invitation,
-                    parsed.invitation != null && address(message.getFrom(), parsed.invitation.organizer()));
+            return mail;
         }
+    }
+
+    void prefetch(String mailbox, String name, String token, MailCache cache) throws Exception {
+        var pending = cache.missing(mailbox, name, 8);
+        if (pending.isEmpty()) return;
+        try (Store store = connect(mailbox, token); Folder folder = folder(store, name)) {
+            folder.open(Folder.READ_ONLY);
+            checkValidity(folder, pending.getFirst().validity());
+            var messages = ((UIDFolder) folder).getMessagesByUID(pending.stream().mapToLong(MailCache.Pending::uid).toArray());
+            for (int i = 0; i < messages.length; i++) {
+                if (Thread.currentThread().isInterrupted()) return;
+                if (messages[i] == null || ((UIDFolder) folder).getUID(messages[i]) != pending.get(i).uid()) continue;
+                var message = (org.eclipse.angus.mail.imap.IMAPMessage) messages[i];
+                message.setPeek(true);
+                try {
+                    cache.save(pending.get(i).id(), content(message));
+                } catch (Exception invalid) {
+                    LOG.warning("No se pudo almacenar un mensaje de la tanda: " + invalid.getClass().getSimpleName());
+                }
+            }
+        }
+    }
+
+    static Mail content(Message message) throws Exception {
+        Parsed parsed = parse(message);
+        String body = parsed.html.isBlank() ? parsed.plain : inlineImages(parsed.html, parsed.images);
+        return new Mail(addresses(message.getFrom()), addresses(message.getReplyTo()),
+                addresses(message.getRecipients(Message.RecipientType.TO)),
+                addresses(message.getRecipients(Message.RecipientType.CC)), text(message.getSubject(), "(Sin asunto)"),
+                message.getSentDate() == null ? Instant.EPOCH : message.getSentDate().toInstant(),
+                body, parsed.plain, parsed.originalHtml, headers((MimeMessage) message), !parsed.originalHtml.isBlank(),
+                List.copyOf(parsed.attachments), parsed.invitation,
+                parsed.invitation != null && address(message.getFrom(), parsed.invitation.organizer()));
     }
 
     static String headers(MimeMessage message) throws jakarta.mail.MessagingException {
         return String.join("\r\n", java.util.Collections.list(message.getAllHeaderLines()));
     }
 
-    Download download(String mailbox, String folderName, long uid, String path, String accessToken) throws Exception {
+    Download download(String mailbox, String folderName, long uid, String path, String accessToken, long validity) throws Exception {
         if (path == null || !path.matches("[0-9]+(?:\\.[0-9]+)*"))
             throw new IllegalArgumentException("Adjunto inválido");
         try (Store store = connect(mailbox, accessToken); Folder folder = folder(store, folderName)) {
             folder.open(Folder.READ_ONLY);
+            checkValidity(folder, validity);
             Message message = ((UIDFolder) folder).getMessageByUID(uid);
             if (message == null) throw new IllegalArgumentException("Mensaje inexistente");
             jakarta.mail.Part part = part(message, path);
