@@ -912,10 +912,26 @@
         button.type = 'button'; button.className = 'btn btn-outline-primary'; button.textContent = 'Ver agenda';
         button.setAttribute('aria-pressed', 'false');
         calendar.closest('.mail-panel').querySelector('.mail-header-actions').append(button);
-        button.addEventListener('click', () => {
-            const agenda = calendar.classList.toggle('is-agenda');
+        const days = Array.from(calendar.querySelectorAll('.mail-agenda-day'));
+        const title = calendar.closest('.mail-panel').querySelector('.mail-eyebrow');
+        const setView = (agenda, selectedDay) => {
+            calendar.classList.toggle('is-agenda', agenda);
+            calendar.classList.toggle('is-day', Boolean(selectedDay));
+            days.forEach(day => day.classList.toggle('is-selected', day === selectedDay));
             button.setAttribute('aria-pressed', String(agenda));
             button.textContent = agenda ? 'Ver mes' : 'Ver agenda';
+            title.textContent = selectedDay ? 'Agenda del día ' + selectedDay.querySelector('.mail-agenda-number').textContent : 'Agenda';
+            if (selectedDay) selectedDay.querySelector('.mail-agenda-event').focus();
+        };
+        button.addEventListener('click', () => setView(!calendar.classList.contains('is-agenda')));
+        days.forEach(day => {
+            const count = day.querySelectorAll('.mail-agenda-event').length;
+            if (count <= 2) return;
+            const more = document.createElement('button');
+            more.type = 'button'; more.className = 'mail-agenda-more'; more.textContent = '+' + (count - 2) + ' más';
+            more.setAttribute('aria-label', 'Ver los ' + count + ' eventos del día ' + day.querySelector('.mail-agenda-number').textContent);
+            more.addEventListener('click', () => setView(true, day));
+            day.append(more);
         });
     }
 })();

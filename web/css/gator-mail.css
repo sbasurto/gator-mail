@@ -187,10 +187,12 @@ body { min-height: 100vh; margin: 0; color: var(--gator-ink); background: var(--
 .mail-agenda-day.is-outside { background: #f8fafb; color: #a3afb6; }
 .mail-agenda-day.is-today .mail-agenda-number { display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--gator-blue); color: #fff; }
 .mail-agenda-number { font-size: .78rem; }
-.mail-agenda-event { overflow: hidden; margin-top: .35rem; padding: .3rem .4rem; border-radius: 6px; background: #e9f7ee; color: var(--gator-blue-dark); font-size: .68rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.mail-agenda-event { display: block; overflow: hidden; margin-top: .35rem; padding: .3rem .4rem; border-radius: 6px; background: #e9f7ee; color: var(--gator-blue-dark); font-size: .68rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .mail-agenda-event.is-delayed { background: #fdebec; color: #9d2832; }
 .mail-agenda-event.is-next { background: #fff5dc; color: #886314; }
 .mail-agenda-event.is-done { background: #edf0f2; color: var(--gator-muted); }
+.mail-ui-ready .mail-agenda-scroll:not(.is-agenda) .mail-agenda-event:nth-of-type(n+3) { display: none; }
+.mail-agenda-more { display: block; margin-top: .35rem; padding: 0; border: 0; background: transparent; color: var(--gator-blue-dark); font-size: .72rem; font-weight: 700; text-align: left; text-decoration: underline; cursor: pointer; }
 .mail-event-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; padding: 1.25rem; }
 .mail-event-field { display: grid; gap: .35rem; margin: 0; }
 .mail-event-field > small { color: var(--gator-muted); font-size: .72rem; font-weight: 750; }
@@ -498,9 +500,11 @@ body { min-height: 100vh; margin: 0; color: var(--gator-ink); background: var(--
 .mail-contact-empty { padding: 20px; color: var(--gator-muted); }
 .mail-agenda-scroll.is-agenda .mail-agenda-weekdays { display: none; }
 .mail-agenda-scroll.is-agenda .mail-agenda-days { display: block; min-width: 0; }
-.mail-agenda-scroll.is-agenda .mail-agenda-day { min-height: 0; display: grid; grid-template-columns: 45px minmax(0, 1fr); gap: 12px; padding: 18px; }
+.mail-agenda-scroll.is-agenda .mail-agenda-day { min-height: 0; display: grid; grid-template-columns: 45px minmax(0, 1fr); align-items: start; gap: 12px; padding: 18px; }
 .mail-agenda-scroll.is-agenda .mail-agenda-day:not(:has(.mail-agenda-event)) { display: none; }
-.mail-agenda-scroll.is-agenda .mail-agenda-event { white-space: normal; margin: 0; }
+.mail-agenda-scroll.is-agenda .mail-agenda-event { grid-column: 2; white-space: normal; overflow-wrap: anywhere; margin: 0; }
+.mail-agenda-scroll.is-agenda .mail-agenda-more,
+.mail-agenda-scroll.is-day .mail-agenda-day:not(.is-selected) { display: none; }
 .mail-navigation-toggle { display: none; }
 @media (max-width: 1100px) {
     .mail-content { padding: 20px; }

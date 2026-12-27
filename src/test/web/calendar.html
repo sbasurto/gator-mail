@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendario: prueba de regresión</title>
+<link rel="stylesheet" href="../../../web/css/gator-mail.css">
+<section class="mail-panel">
+  <header class="mail-panel-header">
+    <div class="mail-agenda-title"><small class="mail-eyebrow">Agenda</small><h1>Noviembre 2026</h1></div>
+    <div class="mail-header-actions"></div>
+  </header>
+  <div class="mail-agenda-scroll">
+    <div class="mail-agenda-weekdays"><strong>Dom</strong><strong>Lun</strong><strong>Mar</strong><strong>Mié</strong><strong>Jue</strong><strong>Vie</strong><strong>Sáb</strong></div>
+    <div class="mail-agenda-days"></div>
+  </div>
+</section>
+<pre id="result">FAIL: prueba incompleta</pre>
+<script>
+const counts = [0, 1, 2, 3, 25, 50];
+const days = counts.map((count, index) => {
+  const day = document.createElement('div');
+  day.className = 'mail-agenda-day';
+  const number = document.createElement('strong');
+  number.className = 'mail-agenda-number';
+  number.textContent = index + 1;
+  day.append(number);
+  for (let event = 0; event < count; event++) {
+    const link = document.createElement('a');
+    link.className = 'mail-agenda-event';
+    link.href = '#evento-' + index + '-' + event;
+    link.textContent = '12:00 Actividad ' + (event + 1) + ' para revisar el calendario';
+    day.append(link);
+  }
+  document.querySelector('.mail-agenda-days').append(day);
+  return day;
+});
+</script>
+<script src="../../../web/js/gator-mail.js"></script>
+<script>
+(() => {
+  const assert = (condition, message) => {if (!condition) throw Error(message);};
+  const visible = element => element.getClientRects().length > 0;
+  const events = day => [...day.querySelectorAll('.mail-agenda-event')].filter(visible);
+  const toggle = document.querySelector('.mail-header-actions button');
+  try {
+    for (const [index, day] of days.entries()) {
+      assert(events(day).length === Math.min(counts[index], 2), 'El mes debe mostrar hasta dos eventos');
+      const more = day.querySelector('.mail-agenda-more');
+      assert(Boolean(more) === (counts[index] > 2), 'El contador aparece solo cuando hay eventos pendientes');
+      if (!more) continue;
+      assert(more.textContent === '+' + (counts[index] - 2) + ' más', 'El contador debe excluir los dos eventos visibles');
+      more.click();
+      assert(days.filter(visible).length === 1 && visible(day), 'Debe abrir solamente el día seleccionado');
+      assert(events(day).length === counts[index], 'La vista del día debe mostrar todos sus eventos');
+      assert(!visible(more), 'El contador no debe aparecer en la vista del día');
+      assert(document.activeElement === day.querySelector('a'), 'El foco debe pasar al día visible');
+      assert(toggle.textContent === 'Ver mes' && toggle.getAttribute('aria-pressed') === 'true', 'Debe permitir volver al mes');
+      toggle.click();
+      assert(days.every(visible), 'Al volver al mes deben reaparecer todos los días');
+      assert(events(day).length === 2 && visible(more), 'Al volver deben restaurarse los dos eventos y el contador');
+    }
+    toggle.click();
+    assert(days.filter(visible).length === 5, 'La agenda debe mostrar todos los días con eventos');
+    assert(days.reduce((sum, day) => sum + events(day).length, 0) === 81, 'La agenda debe conservar los 81 eventos');
+    assert([...document.querySelectorAll('.mail-agenda-more')].every(element => !visible(element)), 'La agenda no debe truncar eventos');
+    toggle.click();
+    assert(days.every(visible), 'La agenda debe permitir volver al mes');
+    document.querySelector('#result').textContent = 'PASS: dos eventos, contador exacto, día completo, foco, regreso al mes y agenda sin límite';
+  } catch (error) {document.querySelector('#result').textContent = 'FAIL: ' + error.message;}
+})();
+</script>
