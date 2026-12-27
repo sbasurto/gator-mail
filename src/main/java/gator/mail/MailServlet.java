@@ -1137,8 +1137,7 @@ public final class MailServlet extends HttpServlet {
                 model.put("cc", mail.cc());
                 model.put("sent", DATE.format(mail.sent()));
                 model.put("body", mail.body());
-                model.put("htmlContentHref", "mail?action=htmlContent&folder=" + url(folderName) + "&uid=" + uid
-                        + (peek ? "&peek=1" : ""));
+                model.put("htmlContentHref", "mail?action=htmlContent&folder=" + url(folderName) + "&uid=" + uid);
                 model.put("mailHtml", mail.html());
                 model.put("mailText", !mail.html());
                 model.put("originalHtmlAvailable", !mail.originalHtml().isBlank());
@@ -1728,17 +1727,21 @@ public final class MailServlet extends HttpServlet {
             throw new IllegalArgumentException("Mensaje inválido");
         ImapMailbox.Mail mail = imap.read(mailbox, request.getParameter("folder"), Long.parseLong(uid), accessToken, true);
         if (mail == null) throw new IllegalArgumentException("Mensaje inexistente");
-        Map<String, String> images = new HashMap<>();
-        int[] embeddedBytes = {0};
         String original = !mail.html() ? "<pre>" + htmlText(mail.body()) + "</pre>"
                 : mail.originalHtml().isBlank() ? mail.body() : mail.originalHtml();
-        boolean automaticPreview = "1".equals(request.getParameter("peek"));
-        String content = MailHtml.render(original, source -> {
-            // Opening a folder must not request tracking images on behalf of the user.
-            if (automaticPreview && !source.regionMatches(true, 0, "data:image/", 0, 11)) return "";
+        String content = renderMailHtml(request.getContextPath(), original);
+        prepareHtmlContent(response);
+        response.getWriter().print(content);
+        return true;
+    }
+
+    static String renderMailHtml(String contextPath, String original) {
+        Map<String, String> images = new HashMap<>();
+        int[] embeddedBytes = {0};
+        return MailHtml.render(original, source -> {
             if (images.containsKey(source)) return images.get(source);
             if (images.size() >= 40) return "";
-            String safe = imageSource(request.getContextPath(), source);
+            String safe = imageSource(contextPath, source);
             if (safe.startsWith("data:")) {
                 embeddedBytes[0] += safe.length();
                 if (embeddedBytes[0] > 20_000_000) safe = "";
@@ -1746,9 +1749,6 @@ public final class MailServlet extends HttpServlet {
             images.put(source, safe);
             return safe;
         });
-        prepareHtmlContent(response);
-        response.getWriter().print(content);
-        return true;
     }
 
     static void prepareHtmlContent(HttpServletResponse response) {

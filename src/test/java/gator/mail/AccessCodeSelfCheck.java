@@ -1020,6 +1020,7 @@ public final class AccessCodeSelfCheck {
                 Map.entry("inbox", List.of("mailboxView")),
                 Map.entry("sent", List.of("mailboxView")),
                 Map.entry("message", List.of("mailboxView", "messageView")),
+                Map.entry("preview", List.of("mailboxView", "messageView")),
                 Map.entry("compose", List.of("composeView")),
                 Map.entry("dashboard", List.of("dashboardView")),
                 Map.entry("calendar", List.of("calendarView")),
@@ -1044,7 +1045,7 @@ public final class AccessCodeSelfCheck {
             }
             boolean authenticated = !List.of("challenge", "logout").contains(screen.getKey());
             sample.put("mailContent", authenticated);
-            sample.put("loadDetails", "message".equals(screen.getKey()));
+            sample.put("loadDetails", screen.getValue().contains("messageView"));
             sample.put("contentClass", authenticated ? "mail-content" : "container py-4");
             sample.put("layoutClass", authenticated ? "mail-workspace" : "container-fluid");
             sample.put("empty", false);
@@ -1128,7 +1129,12 @@ public final class AccessCodeSelfCheck {
                         Map.entry("stateClass", "is-read"), Map.entry("icon", "fa-envelope-open"),
                         Map.entry("contactEmail", "ana@cliente.test"), Map.entry("contactName", "Ana"))));
             }
-            if ("message".equals(screen.getKey()) || "inbox".equals(screen.getKey())) {
+            if ("preview".equals(screen.getKey())) {
+                sample.put("mailHtml", true);
+                sample.put("mailText", false);
+                sample.put("previewUnread", true);
+            }
+            if (screen.getValue().contains("mailboxView") && !"sent".equals(screen.getKey())) {
                 sample.put("body", "Hola, Alex.\n\nTe comparto la versión actualizada para nuestra reunión.");
                 List<Map<String, Object>> mailRows = new java.util.ArrayList<>();
                 for (int i = 1; i <= 20; i++) {

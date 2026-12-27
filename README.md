@@ -310,6 +310,9 @@ la cuenta seleccionada y conserva una copia recuperable en
 - Los mensajes se abren en modo de solo lectura, sin truncar el cuerpo.
 - El lector conserva estilos y tablas del HTML recibido dentro de un `iframe sandbox`, sin scripts,
   formularios, redirecciones ni acceso a la sesión. Los estilos del lector no se aplican al mensaje.
+- Al actualizar una carpeta o pulsar **Mostrar**, la vista previa automática usa el mismo
+  proxy de imágenes que el lector. El mensaje conserva su estado de lectura en IMAP,
+  aunque el remitente puede detectar la descarga de imágenes.
 - Las imágenes externas se descargan desde Gator Mail usando `/usr/bin/curl`, sin cookies ni credenciales
   del usuario; cada destino y redirección se valida y la conexión se fija a una IP pública.
   PNG, JPEG y GIF se decodifican y reconstruyen como PNG antes de mostrarse (GIF: primer fotograma).

@@ -108,7 +108,9 @@ public final class MailHtmlSelfCheck {
                 <form action="https://blocked.test/send"><input name="secret"><button>Enviar</button></form>
                 </td></tr></table></body></html>
                 """.replace("EMBEDDED_IMAGE", java.util.Base64.getEncoder().encodeToString(bytes.toByteArray()));
-        String rendered = MailHtml.render(original, source -> MailServlet.imageSource("/gator-mail", source));
+        String rendered = MailServlet.renderMailHtml("/gator-mail", original);
+        assert rendered.contains("mailImage") && rendered.contains("signature") && rendered.contains("data:image/png");
+        assert !rendered.contains("https://images.example/") && !rendered.contains("<script");
         java.nio.file.Files.writeString(directory.resolve("html-content.html"), rendered);
         var headers = new java.util.HashMap<String, String>();
         MailServlet.prepareHtmlContent((jakarta.servlet.http.HttpServletResponse) java.lang.reflect.Proxy.newProxyInstance(

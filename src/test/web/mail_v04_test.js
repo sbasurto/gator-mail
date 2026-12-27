@@ -13,7 +13,7 @@ async function check(engine) {
     try {
         const p = await browser.newPage({viewport:{width:1366,height:768}});
         p.setDefaultTimeout(3500);
-        const errors = [], posts = [];
+        const errors = [], posts = [], images = [];
         p.on('pageerror', error => errors.push(String(error)));
         await p.route('**/*', route => {
             const request = route.request(), url = new URL(request.url());
@@ -23,6 +23,15 @@ async function check(engine) {
                     const data = new URLSearchParams(request.postData());
                     posts.push(data);
                     return route.fulfill({json:{1:{starred:true,files:true,bytes:1024,excerpt:'Aviso de entrega'}}});
+                }
+                if (url.searchParams.get('action') === 'htmlContent') {
+                    return route.fulfill({path:path.join(fixtures,'html-content.html'),
+                        contentType:'text/html;charset=UTF-8',
+                        headers:JSON.parse(fs.readFileSync(path.join(fixtures,'html-content-headers.json'),'utf8'))});
+                }
+                if (url.searchParams.get('action') === 'mailImage') {
+                    images.push(url);
+                    return route.fulfill({path:path.join(fixtures,'safe-image.png')});
                 }
                 const sample = url.searchParams.get('sample') || 'message';
                 assert.match(sample,/^[a-z-]+$/);
@@ -134,6 +143,16 @@ async function check(engine) {
             assert(await p.isVisible('#v-record form'));
             await p.keyboard.press('Escape');
         }
+        await open('preview');
+        const frame = p.frameLocator('.mail-html-body');
+        for (const id of ['remote','embedded']) {
+            const img = frame.locator('#'+id);
+            assert(await img.evaluate(async el => {await el.decode(); return el.naturalWidth === 32;}));
+        }
+        assert(images.some(u => u.searchParams.get('source') === 'https://images.example/banner.png'));
+        assert(images.every(u => u.searchParams.has('signature') && u.searchParams.has('expires')));
+        assert.equal(await frame.locator('script,form').count(),0);
+        assert(await p.isVisible('.reader [data-do=seen]'));
         await open('options');
         await p.selectOption('.mail-theme-choice','green');
         assert.equal(await p.getAttribute('html','data-mail-theme'),'green');
