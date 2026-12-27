@@ -716,7 +716,7 @@ public final class AccessCodeSelfCheck {
             assert html.contains("Sesión cerrada");
             assert html.contains("/gator-mail/css/gator-mail.css?v=267ac1fb3ee5");
             assert html.contains("/elib/js/sweetalert2.all.min.js");
-            assert html.contains("/gator-mail/js/gator-mail.js?v=d776fe7d80e8");
+            assert html.contains("/gator-mail/js/gator-mail.js?v=ab58679fc439");
             assert html.contains("spinner-border");
             assert html.contains("mail-mobile-status");
             assert html.contains("name=\"format\" value=\"json\"");
@@ -1149,6 +1149,13 @@ public final class AccessCodeSelfCheck {
             MailServlet.workspace(sample);
             java.nio.file.Files.writeString(directory.resolve(screen.getKey() + ".html"),
                     new GatorJsonView().renderResource("gator-mail/screens/mail.json", sample));
+            if ("preview".equals(screen.getKey())) {
+                sample.put("mailboxView", false);
+                MailServlet.workspace(sample);
+                String panel = new GatorJsonView().renderResource("gator-mail/screens/mail.json", sample);
+                assert panel.contains("id=\"mail-reader-panel\"") && !panel.contains("id=\"mail-list-panel\"");
+                java.nio.file.Files.writeString(directory.resolve("panel.html"), panel);
+            }
             if ("filters".equals(screen.getKey())) {
                 for (String tab : List.of("rules", "spam", "activity")) {
                     for (String variant : List.of("first", "next", "last", "search", "empty", "size")) {

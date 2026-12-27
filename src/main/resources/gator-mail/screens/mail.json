@@ -18,10 +18,10 @@
           { "tag": "link", "attrs": { "rel": "stylesheet", "href": "${contextPath}/assets/gator-scanner-v01.css" } },
           { "tag": "script", "attrs": { "src": "${contextPath}/assets/gator-scanner-v01.js", "defer": "true" } },
           { "tag": "script", "attrs": { "src": "/elib/js/sweetalert2.all.min.js", "defer": "true" } },
-          { "tag": "script", "attrs": { "src": "${contextPath}/js/gator-mail.js?v=d776fe7d80e8", "defer": "true" } },
+          { "tag": "script", "attrs": { "src": "${contextPath}/js/gator-mail.js?v=ab58679fc439", "defer": "true" } },
           { "tag": "link", "if":"mailContent", "attrs":{"rel":"stylesheet", "href":"${contextPath}/css/mail-v04.css?v=51dcfd2dcc9e"} },
           { "tag": "link", "if":"mailboxView", "attrs":{"rel":"stylesheet", "href":"${contextPath}/css/mail-filtros-v05.css?v=9c5d0b7c6c09"} },
-          { "tag": "script", "if":"mailContent", "attrs":{"src":"${contextPath}/js/mail-v04.js?v=5e82d1311772", "defer":"true"} }
+          { "tag": "script", "if":"mailContent", "attrs":{"src":"${contextPath}/js/mail-v04.js?v=197e1bf508df", "defer":"true"} }
         ]
       },
       {

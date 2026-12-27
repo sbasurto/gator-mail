@@ -67,8 +67,10 @@ En un buzón sin caché, pulsar **Entrada** o **Mostrar** inicia la primera carg
 No hay sondeo periódico. Abrir el correo, paginar, filtrar por encabezados
 (De, Para, CC, CCO y Asunto), fecha o estado y limpiar filtros usan PostgreSQL.
 Contenido, adjuntos y destacados requieren consultar IMAP y se limitan a
-mensajes anteriores al último `UIDNEXT` guardado. La vista previa automática
-se carga tras una actualización explícita. Marcar, mover o eliminar actualiza
+mensajes anteriores al último `UIDNEXT` guardado. Al entrar en una bandeja se muestra el listado desde PostgreSQL y se
+solicita el primer mensaje aparte en modo de solo lectura, salvo en Borradores
+o si la vista previa está oculta. Un clic cambia el lector y el doble clic
+lo amplía sin recargar la bandeja. Marcar, mover o eliminar actualiza
 la selección en caché. La carpeta de destino refleja el cambio al actualizarla.
 
 Las siguientes actualizaciones usan `UIDNEXT` y
@@ -310,7 +312,7 @@ la cuenta seleccionada y conserva una copia recuperable en
 - Los mensajes se abren en modo de solo lectura, sin truncar el cuerpo.
 - El lector conserva estilos y tablas del HTML recibido dentro de un `iframe sandbox`, sin scripts,
   formularios, redirecciones ni acceso a la sesión. Los estilos del lector no se aplican al mensaje.
-- Al actualizar una carpeta o pulsar **Mostrar**, la vista previa automática usa el mismo
+- Al entrar en una carpeta o pulsar **Mostrar**, la vista previa automática usa el mismo
   proxy de imágenes que el lector. El mensaje conserva su estado de lectura en IMAP,
   aunque el remitente puede detectar la descarga de imágenes.
 - Las imágenes externas se descargan desde Gator Mail usando `/usr/bin/curl`, sin cookies ni credenciales

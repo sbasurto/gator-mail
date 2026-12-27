@@ -383,23 +383,22 @@
     const spamDomain = document.querySelector("#mail-spam-domain");
     let spamEmails = [];
     const closeContactMenu = () => contactMenu?.classList.remove("open");
-    document.querySelectorAll(".mail-contact-source[data-contact-email]").forEach(contact => {
-        contact.addEventListener("contextmenu", event => {
-            if (!contact.dataset.contactEmail) return;
-            event.preventDefault();
-            closeFolderMenu();
-            createContact.dataset.name = contact.getAttribute("aria-label");
-            createContact.dataset.email = contact.dataset.contactEmail;
-            const row = contact.closest(".mail-message-row");
-            spamEmails = row?.querySelector(".mail-message-select")?.checked
-                ? [...document.querySelectorAll(".mail-message-select:checked")]
-                    .map(input => input.closest(".mail-message-row").querySelector(".mail-contact-source")?.dataset.contactEmail)
-                    .filter(Boolean)
-                : [contact.dataset.contactEmail];
-            contactMenu.classList.add("open");
-            contactMenu.style.left = `${Math.min(event.clientX, window.innerWidth - 200)}px`;
-            contactMenu.style.top = `${Math.min(event.clientY, window.innerHeight - contactMenu.offsetHeight)}px`;
-        });
+    document.addEventListener("contextmenu", event => {
+        const contact = event.target.closest(".mail-contact-source[data-contact-email]");
+        if (!contact?.dataset.contactEmail) return;
+        event.preventDefault();
+        closeFolderMenu();
+        createContact.dataset.name = contact.getAttribute("aria-label");
+        createContact.dataset.email = contact.dataset.contactEmail;
+        const row = contact.closest(".mail-message-row");
+        spamEmails = row?.querySelector(".mail-message-select")?.checked
+            ? [...document.querySelectorAll(".mail-message-select:checked")]
+                .map(input => input.closest(".mail-message-row").querySelector(".mail-contact-source")?.dataset.contactEmail)
+                .filter(Boolean)
+            : [contact.dataset.contactEmail];
+        contactMenu.classList.add("open");
+        contactMenu.style.left = `${Math.min(event.clientX, window.innerWidth - 200)}px`;
+        contactMenu.style.top = `${Math.min(event.clientY, window.innerHeight - contactMenu.offsetHeight)}px`;
     });
     createContact?.addEventListener("click", () => post("contactSave", {
         id: "", name: createContact.dataset.name, email: createContact.dataset.email
@@ -461,9 +460,10 @@
         });
         if (result.isConfirmed) bulkForm.submit();
     });
-    document.querySelector(".mail-message-delete-form")?.addEventListener("submit", async event => {
+    document.addEventListener("submit", async event => {
+        const form = event.target;
+        if (!form.matches(".mail-message-delete-form")) return;
         event.preventDefault();
-        const form = event.currentTarget;
         const result = await Swal.fire({
             title: "¿Eliminar este mensaje?",
             text: "En Papelera la eliminación será definitiva.",

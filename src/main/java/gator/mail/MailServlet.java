@@ -1086,10 +1086,14 @@ public final class MailServlet extends HttpServlet {
         }
 
         int requestedPage = page(request.getParameter("page"));
-        var search = poolSearch(request);
-        boolean remote = needsImapSearch(request);
+        boolean panel = "readerPanel".equals(action);
+        String uid = request.getParameter("uid");
+        if (panel && (!folderName.equals(requested) || uid == null || !uid.matches("[1-9][0-9]{0,17}")))
+            throw new IllegalArgumentException("Mensaje inválido");
+        var search = panel ? null : poolSearch(request);
+        boolean remote = !panel && needsImapSearch(request);
         ImapMailbox.MessagePage result;
-        if (folders.isEmpty() || (remote && selected.uidNext() <= 1))
+        if (panel || folders.isEmpty() || (remote && selected.uidNext() <= 1))
             result = new ImapMailbox.MessagePage(List.of(), 0, 1, size, true);
         else if (remote) result = imap.messages(mailbox, selected, query, requestedPage, size, accessToken, search);
         else if (search != null) result = filteredHeaders(request, mailbox, folderName, query, requestedPage, size);
@@ -1101,16 +1105,12 @@ public final class MailServlet extends HttpServlet {
         model.put("mailTotal", count);
         model.put("archiveFolder", folders.stream().filter(f -> isArchive(f.name())).map(ImapMailbox.FolderInfo::name)
                 .findFirst().orElse(""));
-        model.put("eventsCount", dashboardEvents(checked(mailDbCall("mail_fn_get_eventos", mailbox))
+        if (!panel) model.put("eventsCount", dashboardEvents(checked(mailDbCall("mail_fn_get_eventos", mailbox))
                 .getAsJsonArray("eventos"), LocalDateTime.now()).size());
         model.put("correspondentLabel", MailLabels.TEXT.get("Enviados".equals(selected.label()) ? "To" : "From"));
 
-        String uid = request.getParameter("uid");
-        boolean peek = uid == null;
-        boolean refresh = "refresh".equals(action);
-        model.put("loadDetails", refresh || remote || !peek);
-        if (peek && refresh && !messages.isEmpty() && !"Borradores".equals(selected.label())
-                && !"a".equals(request.getParameter("preview"))) uid = String.valueOf(messages.get(0).uid());
+        boolean peek = panel && "1".equals(request.getParameter("peek"));
+        model.put("loadDetails", !panel && ("refresh".equals(action) || remote || uid != null));
         if (uid != null && uid.matches("[0-9]+")) {
             ImapMailbox.Mail mail = null;
             try {
@@ -1127,7 +1127,6 @@ public final class MailServlet extends HttpServlet {
             if (mail == null) uid = null;
             if (mail != null) {
                 model.put("messageView", true);
-                model.put("previewUnread", peek && !messages.isEmpty() && !messages.get(0).seen());
                 model.put("messageUid", uid);
                 model.put("folderHref", mailboxHref(folderName, query, requestedPage, size));
                 model.put("folderLabel", selected.label());
@@ -1182,6 +1181,8 @@ public final class MailServlet extends HttpServlet {
             }
         }
 
+        // A panel request only needs the canonical reader, never another listing or IMAP search.
+        if (panel) return;
         model.put("mailboxView", true);
         String label = selected.label();
         if (isArchive(folderName)) label = MailLabels.TEXT.get("Archived");

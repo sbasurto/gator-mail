@@ -15,7 +15,7 @@ async function check(engine) {
         p.setDefaultTimeout(3500);
         const errors = [], posts = [], images = [];
         p.on('pageerror', error => errors.push(String(error)));
-        await p.route('**/*', route => {
+        await p.route('**/*', async route => {
             const request = route.request(), url = new URL(request.url());
             const name = url.pathname;
             if (name === '/gator-mail/mail') {
@@ -32,6 +32,13 @@ async function check(engine) {
                 if (url.searchParams.get('action') === 'mailImage') {
                     images.push(url);
                     return route.fulfill({path:path.join(fixtures,'safe-image.png')});
+                }
+                if (url.searchParams.get('action') === 'readerPanel') {
+                    const uid = url.searchParams.get('uid');
+                    if (uid === '4') await new Promise(resolve => setTimeout(resolve,350));
+                    const markup = fs.readFileSync(path.join(fixtures,'panel.html'),'utf8')
+                        .replace('id="mail-reader-panel" data-uid="1"', 'id="mail-reader-panel" data-uid="'+uid+'"');
+                    return route.fulfill({body:markup,contentType:'text/html;charset=UTF-8'});
                 }
                 const sample = url.searchParams.get('sample') || 'message';
                 assert.match(sample,/^[a-z-]+$/);
@@ -54,10 +61,39 @@ async function check(engine) {
         const gets = [];
         p.on('request', r => {
             const u = new URL(r.url());
-            if (r.method() === 'GET' && u.pathname.endsWith('/mail')) gets.push(u.searchParams);
+            if (r.isNavigationRequest() && r.frame() === p.mainFrame() && u.pathname.endsWith('/mail')) gets.push(u.searchParams);
+        });
+        const panels = [];
+        p.on('request', r => {
+            const params = new URL(r.url()).searchParams;
+            if (params.get('action') === 'readerPanel') panels.push(params);
         });
         await open('inbox');
+        await p.waitForSelector('#mail-reader-panel[data-uid="1"]');
+        assert.equal(panels.length,1);
+        assert.equal(panels[0].get('peek'),'1');
+        assert(!gets[0].has('action'));
+        const before = gets.length;
+        await p.dblclick('tr[data-id="2"] .v-open');
+        await p.waitForSelector('#app.full #mail-reader-panel[data-uid="2"]');
+        assert.equal(gets.length,before);
+        assert.equal(panels.length,2);
+        assert(!panels[1].has('peek'));
+        await click('[data-do=back]');
+        await click('tr[data-id="3"] .subject');
+        await p.waitForSelector('#mail-reader-panel[data-uid="3"]');
+        assert(await p.isVisible('.pool'));
+        assert.equal(gets.length,before);
+        await click('[data-mode=a]');
+        await open('inbox');
+        assert.equal(panels.length,3);
+        await click('[data-mode=c]');
+        await p.waitForSelector('#mail-reader-panel[data-uid="1"]');
+        await click('tr[data-id="4"] .subject');
+        await click('tr[data-id="5"] .subject');
+        await p.waitForSelector('#mail-reader-panel[data-uid="5"]');
         await p.waitForLoadState('networkidle');
+        assert.equal(await p.getAttribute('#mail-reader-panel','data-uid'),'5');
         assert.equal(posts.length,0);
         await click('.pool .star');
         await p.waitForSelector('.pool .star[data-known="1"]');

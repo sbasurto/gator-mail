@@ -2,7 +2,8 @@
   "use strict";
   const $ = selector => document.querySelector(selector);
   const all = selector => Array.from(document.querySelectorAll(selector));
-  const app = $("#app"), pool = $("#mail-list-panel"), reader = $("#mail-reader-panel");
+  const app = $("#app"), pool = $("#mail-list-panel");
+  let reader = $("#mail-reader-panel"), grip = $(".grip");
   const url = new URL(location.href);
   const key = "gator-mail.v04." + $("#mail-account-key").value + ".";
   function get(name, fallback = "") {
@@ -195,14 +196,17 @@
     local.readAsDataURL(file);
   });
   if (!pool) return;
-  if (reader && pool.dataset.unread === "true") {
+  let unreadControl;
+  function showUnread() {
     const button = reader.querySelector('[data-do="unseen"]');
+    unreadControl = button.cloneNode(true);
     button.dataset.do = "seen";
     button.title = document.body.dataset.mark;
     button.setAttribute("aria-label",button.title);
     button.querySelector(".v-icon").className = "v-icon vi-open";
   }
 
+  if (reader && pool.dataset.unread === "true") showUnread();
   if (url.searchParams.get("action") === "refresh") {
     url.searchParams.delete("action");
     url.searchParams.delete("nav");
@@ -212,7 +216,7 @@
   savedUrl.searchParams.delete("action");
   put("return", savedUrl.pathname + savedUrl.search);
   const rows = all("tr[data-id]");
-  const grip = $(".grip"), form = $("#v-search"), filters = $("#v-filter");
+  const form = $("#v-search"), filters = $("#v-filter");
   const columns = $("#v-columns"), scroller = $(".scroller");
   let mode = get("mode", "c"), targets = [];
   let full = !!reader && (url.searchParams.get("reader") === "full" || (mode === "a" && url.searchParams.has("uid")));
@@ -236,18 +240,21 @@
     put("mode", mode);
   }
   layout();
-  small.addEventListener("change", layout);
-  grip?.addEventListener("pointerdown", event => {
-    const bounds = grip.parentElement.getBoundingClientRect();
-    grip.setPointerCapture(event.pointerId);
-    grip.onpointermove = e => cut(100 * (mode === "b" ? (e.clientX - bounds.left) / bounds.width : (e.clientY - bounds.top) / bounds.height));
-    grip.onlostpointercapture = () => grip.onpointermove = null;
-  });
-  grip?.addEventListener("keydown", e => {
-    if (!e.key.startsWith("Arrow")) return;
-    e.preventDefault();
-    cut(+grip.getAttribute("aria-valuenow") + (["ArrowLeft","ArrowUp"].includes(e.key) ? -2 : 2));
-  });
+  small.addEventListener("change", () => { layout(); firstPreview(); });
+  function enableResize() {
+    grip?.addEventListener("pointerdown", event => {
+      const bounds = grip.parentElement.getBoundingClientRect();
+      grip.setPointerCapture(event.pointerId);
+      grip.onpointermove = e => cut(100 * (mode === "b" ? (e.clientX - bounds.left) / bounds.width : (e.clientY - bounds.top) / bounds.height));
+      grip.onlostpointercapture = () => grip.onpointermove = null;
+    });
+    grip?.addEventListener("keydown", e => {
+      if (!e.key.startsWith("Arrow")) return;
+      e.preventDefault();
+      cut(+grip.getAttribute("aria-valuenow") + (["ArrowLeft","ArrowUp"].includes(e.key) ? -2 : 2));
+    });
+  }
+  enableResize();
   function applyColumns() {
     columns.querySelectorAll("input").forEach(input => {
       pool.classList.toggle(input.name === "bytes" ? "with-bytes" : "no-" + input.name,
@@ -318,15 +325,102 @@
   }
   pool.addEventListener("change", selection);
   if (scroller) scroller.scrollTop = Number(history.state?.scroll || 0);
+  let pending;
+  function markRowRead(row) {
+    if (!row.classList.replace("is-unread","is-read")) return;
+    const badge = folders.find(a => a.dataset.folder === pool.dataset.folder)?.querySelector("small");
+    if (badge) {
+      badge.textContent = Math.max(0, Number(badge.textContent)-1);
+      if (badge.textContent === "0") badge.remove();
+    }
+    if (pool.dataset.folder === "INBOX") {
+      const unread = $('[data-stat="unread"] strong'), read = $('.stats a:nth-child(3) strong');
+      if (unread) unread.textContent = Math.max(0, Number(unread.textContent)-1);
+      if (read) read.textContent = Number(read.textContent)+1;
+    }
+  }
+  async function openRow(row, automatic, expand = false) {
+    const uid = row.dataset.id;
+    const target = new URL(row.querySelector(".v-open").href);
+    if (target.searchParams.has("action")) {
+      if (!automatic) location.assign(target);
+      return;
+    }
+    if (pending?.uid === uid && pending.automatic === automatic) {
+      pending.expand ||= expand;
+      return;
+    }
+    pending?.controller.abort();
+    const task = {uid, automatic, expand, controller:new AbortController()};
+    pending = task;
+    const unread = row.classList.contains("is-unread");
+    row.setAttribute("aria-busy","true");
+    try {
+      if (reader?.dataset.uid === uid) {
+        if (!automatic && unread) {
+          await post("messageFlag",{uid,flag:"seen",value:1});
+          if (pending !== task) return;
+          const button = reader.querySelector('[data-do="seen"]');
+          if (button && unreadControl) button.replaceWith(unreadControl);
+        }
+      } else {
+        const endpoint = new URL(form.action);
+        endpoint.search = new URLSearchParams({action:"readerPanel",folder:pool.dataset.folder,uid});
+        if (automatic) endpoint.searchParams.set("peek","1");
+        const response = await fetch(endpoint,{signal:task.controller.signal,redirect:"error"});
+        if (!response.ok) throw new Error(String(response.status));
+        const template = document.createElement("template");
+        template.innerHTML = await response.text();
+        if (pending !== task || (automatic && app.classList.contains("a"))) return;
+        const fragment = template.content, panel = fragment.querySelector("#mail-reader-panel");
+        if (panel?.dataset.uid !== uid || fragment.querySelector("#mail-account-key")?.value !== $("#mail-account-key").value
+            || panel.querySelector('[name="folder"]')?.value !== pool.dataset.folder) throw new Error("Invalid reader");
+        if (!grip) {
+          grip = fragment.querySelector(".grip");
+          $(".v-blank").replaceWith(grip);
+          enableResize();
+        }
+        if (reader) reader.replaceWith(panel);
+        else grip.after(panel);
+        reader = panel;
+        if (automatic && unread) showUnread();
+        const star = row.querySelector(".star");
+        if (star?.dataset.known) setStar(uid,star.classList.contains("on"));
+        fileTypes();
+      }
+      if (!automatic) {
+        markRowRead(row);
+        target.searchParams.set("preview",mode);
+        put("scroll", scroller.scrollTop);
+        url.href = target.href;
+        history.replaceState(history.state,"",url);
+        put("return",url.pathname + url.search);
+      }
+      $(".is-selected")?.classList.remove("is-selected");
+      row.classList.add("is-selected");
+      full = task.expand || mode === "a";
+      if (task.expand) reader.scrollTop = 0;
+      layout();
+    } catch (error) {
+      if (pending !== task || automatic) return;
+      if (task.expand) target.searchParams.set("reader","full");
+      location.assign(target);
+    } finally {
+      if (pending === task) pending = null;
+      if (pending?.uid !== uid) row.removeAttribute("aria-busy");
+    }
+  }
+  function firstPreview() {
+    if (!reader && !pending && rows.length && !app.classList.contains("a") && !url.searchParams.has("uid"))
+      openRow(rows[0],true);
+  }
+  firstPreview();
   rows.forEach(row => {
     const a = row.querySelector(".v-open");
     row.addEventListener("click", e => {
       if (e.target.closest("input,button") || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      const next = new URL(a.href);
-      next.searchParams.set("preview",mode);
-      put("scroll", scroller.scrollTop);
-      location.assign(next.href);
+      openRow(row,false,e.detail === 2);
     });
     row.addEventListener("keydown", e => {
       if (e.target !== a || !["ArrowUp","ArrowDown"].includes(e.key)) return;
@@ -336,11 +430,14 @@
   });
   if (scroller && url.searchParams.has("uid")) scroller.scrollTop = +get("scroll");
   $(".is-selected")?.scrollIntoView({block:"nearest"});
-  all(".filetype").forEach(el => {
-    const ext = el.parentElement.querySelector("strong").textContent.split(".").pop().slice(0,4);
-    el.textContent = ext.toUpperCase();
-    el.classList.toggle("csv", ext.toLowerCase() === "csv");
-  });
+  function fileTypes() {
+    all(".filetype").forEach(el => {
+      const ext = el.parentElement.querySelector("strong").textContent.split(".").pop().slice(0,4);
+      el.textContent = ext.toUpperCase();
+      el.classList.toggle("csv", ext.toLowerCase() === "csv");
+    });
+  }
+  fileTypes();
   function post(action, values) {
     const data = new URLSearchParams({action,csrf:pool.dataset.csrf,folder:pool.dataset.folder});
     for (const [k,v] of Object.entries(values)) for (const item of [].concat(v)) data.append(k,item);
@@ -405,6 +502,7 @@
       mode = b.dataset.mode;
       full = false;
       layout();
+      firstPreview();
     }
     if (op === "expand" || op === "back") {
       if (op === "back" && mode === "b" && small.matches) return location.assign(withFilters($(".v-open").href.split("&uid=")[0]));
