@@ -453,6 +453,15 @@ dialog::backdrop{background:#0d304941}
   .primary,.modes button.active{color:white;background:var(--blue)}
   .outline:not(.show){color:var(--blue)}
   .top .brand{font-size:20px}
+  .top [data-gator-scanner-slot]:empty{display:none}
+  .top .gator-scanner-toolbar{flex-wrap:nowrap}
+  .top .gator-scanner-toolbar button{border:1px solid #c5d7e6;padding-inline:8px}
+  @media(max-width:1279px){
+    .top:has(.gator-scanner-toolbar){flex-wrap:wrap;height:auto;row-gap:0}
+    .top [data-gator-scanner-slot]{order:-1;flex-basis:100%;padding-block:4px}
+    .top:has(.gator-scanner-toolbar) :is(.brand,nav){height:49px}
+    .top .gator-scanner-toolbar button{min-height:40px}
+  }
   .v-pop{position:fixed;inset:49px 14px auto auto;margin:0;padding:8px;width:min(268px,95vw);border:1px solid #cbddea;border-radius:9px;background:white;color:var(--ink);box-shadow:0 9px 30px #14395429}
   #v-profile>strong,#v-profile>small{display:block;padding:3px 9px;overflow-wrap:anywhere}
   #v-more{inset:auto 20px 20px auto}
@@ -481,7 +490,14 @@ dialog::backdrop{background:#0d304941}
   .stack:has(.v-blank) .v-blank{display:none}
   #app.a .reader,#app.a .grip,.backOnly,#app.full .pool,#app.full .grip,#app.full .v-side,#app.full [data-do=expand]{display:none}
   #app.full .backOnly{display:inline-flex}
-  #app.full .reader{display:block;max-width:970px;margin:auto;height:100%}
+  #app.full .reader{display:flex;flex-direction:column;width:100%;height:100%;min-height:0;padding-block:0 12px}
+  #app.full .reader h1{align-self:stretch;margin:6px 0}
+  #app.full .sender{padding:4px 0 10px}
+  #app.full .letter:has(.mail-html-body){display:flex;flex-direction:column;flex:1 0 auto;max-width:none;margin:6px 0}
+  #app.full .mail-html-body{flex:1;margin:0}
+  #app.full .extras{align-self:stretch;padding-top:0}
+  #app.full .extras .foot{margin-top:8px}
+  #app.full .extras .foot a{flex:none}
   #app.full .actions{justify-content:start}
   #app.full .actions .right{margin-left:auto}
   .v-folders{display:contents}

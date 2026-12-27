@@ -21,7 +21,7 @@
           {"tag":"script", "if":"mailContent", "attrs":{"src":"${contextPath}/assets/pool.js?v=9d748813418b","defer":"true"}},
           {"tag":"link", "if":"controlView", "attrs":{"rel":"stylesheet","href":"${contextPath}/css/mail-pools.css?v=a3601cad7093"}},
           { "tag": "script", "attrs": { "src": "${contextPath}/js/gator-mail.js?v=85cffd991017", "defer": "true" } },
-          { "tag": "link", "if":"mailContent", "attrs":{"rel":"stylesheet", "href":"${contextPath}/css/mail-v04.css?v=51dcfd2dcc9e"} },
+          { "tag": "link", "if":"mailContent", "attrs":{"rel":"stylesheet", "href":"${contextPath}/css/mail-v04.css?v=44114765597b"} },
           { "tag": "link", "if":"mailboxView", "attrs":{"rel":"stylesheet", "href":"${contextPath}/css/mail-filtros-v05.css?v=9c5d0b7c6c09"} },
           { "tag": "script", "if":"mailContent", "attrs":{"src":"${contextPath}/js/mail-v04.js?v=5352ebfa3b8b", "defer":"true"} }
         ]
@@ -46,6 +46,7 @@
               {"tag": "a", "attrs": {"class": "${navCalendar}", "title": "${ui.Calendar}", "aria-label": "${ui.Calendar}", "href": "${contextPath}/mail?action=calendar"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-calendar", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Calendar}"}]},
               {"tag": "a", "attrs": {"class": "${navContacts}", "title": "${ui.Contacts}", "aria-label": "${ui.Contacts}", "href": "${contextPath}/mail?action=settings&section=contacts"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-users", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Contacts}"}]}
             ]},
+            {"tag": "div", "if": "mailboxView", "attrs": {"data-gator-scanner-slot": ""}},
             {"tag": "small", "if": "mailboxView", "attrs": {"class": "right modeLabel"}, "text": "${ui.Preview}"},
             {"tag": "div", "if": "mailboxView", "attrs": {"class": "modes", "aria-label": "${ui.PreviewPosition}"}, "children": [
               {"tag": "button", "attrs": {"title": "Vista previa · Oculta", "aria-label": "Vista previa · Oculta", "data-mode": "a", "data-do": "mode", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-table", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Hidden}"}]},

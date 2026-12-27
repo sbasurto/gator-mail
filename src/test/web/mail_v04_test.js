@@ -19,6 +19,7 @@ async function check(engine) {
         await p.route('**/*', async route => {
             const request = route.request(), url = new URL(request.url());
             const name = url.pathname;
+            if (name === '/gator-mail/api/scanner/web/config') return route.fulfill({json:{context:'/gator-mail'}});
             if (name === '/gator-mail/mail') {
                 if (request.method() === 'POST') {
                     const data = new URLSearchParams(request.postData());
@@ -261,6 +262,17 @@ async function check(engine) {
         assert(images.every(u => u.searchParams.has('signature') && u.searchParams.has('expires')));
         assert.equal(await frame.locator('script,form').count(),0);
         assert(await p.isVisible('.reader [data-do=seen]'));
+        await click('[data-mode=c]');
+        await click('[data-do=expand]');
+        await p.waitForSelector('.top .gator-scanner-toolbar');
+        assert(await p.locator('.mail-html-body').evaluate(el => el.clientWidth >= innerWidth * 0.9));
+        const column = frame.locator('.columns td').first();
+        assert.equal(await column.evaluate(el => getComputedStyle(el).display),'table-cell');
+        await p.setViewportSize({width:390,height:768});
+        assert.equal(await column.evaluate(el => getComputedStyle(el).display),'block');
+        assert(await p.locator('.reader').evaluate(el => el.scrollWidth <= el.clientWidth));
+        await p.setViewportSize({width:1366,height:768});
+        await click('[data-do=back]');
         await open('options');
         await p.selectOption('.mail-theme-choice','green');
         assert.equal(await p.getAttribute('html','data-mail-theme'),'green');
