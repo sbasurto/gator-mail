@@ -130,7 +130,8 @@ public final class AccessCodeSelfCheck {
                 });
         var context = (jakarta.servlet.ServletContext) java.lang.reflect.Proxy.newProxyInstance(
                 AccessCodeSelfCheck.class.getClassLoader(), new Class<?>[]{jakarta.servlet.ServletContext.class},
-                (proxy, method, values) -> null);
+                (proxy, method, values) -> method.getName().equals("getInitParameter")
+                        && "gappContactsDbFile".equals(values[0]) ? "missing-test-mail-config" : null);
         var config = (jakarta.servlet.ServletConfig) java.lang.reflect.Proxy.newProxyInstance(
                 AccessCodeSelfCheck.class.getClassLoader(), new Class<?>[]{jakarta.servlet.ServletConfig.class},
                 (proxy, method, values) -> method.getName().equals("getServletContext") ? context : null);

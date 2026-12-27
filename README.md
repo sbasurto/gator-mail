@@ -109,7 +109,12 @@ de antigüedad. Proteja la base y sus respaldos como el propio buzón.
 ### Instalación y pruebas
 
 Antes del WAR, aplique en `db_gatormail` los cambios canónicos de `internal`
-mediante `gator-deployer`. En una base nueva instale primero `db/mail_carpetas.sql`.
+mediante `gator-deployer`. Si la base autónoma aún carece de la estructura de buzones, aplique primero
+en una etapa separada `app_usuario_mail/20261227_033__buzon_autonomo.sql` y
+`mail_carpetas/20261227_034__buzon_autonomo.sql` con sus verificaciones.
+Estos cambios requieren `app_usuarios` y dejan el directorio de buzones vacío.
+Antes de habilitar usuarios compruebe que `pg_mail_master` y
+`pg_gatormail_identity` correspondan al ambiente de destino.
 Aplique en orden los cambios de `deploy/schema/changes/app` para
 `mail_mensajes_resumen/20261102_004__cache_recipient_headers.sql`,
 `mail_mensajes_contenido/20261227_031__contenido_correo.sql` y

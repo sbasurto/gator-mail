@@ -53,7 +53,15 @@ final class MailCache {
 
     static MailCache configured(String config) {
         String root = System.getenv("GATOR_MAIL_ATTACHMENT_DIR");
-        return new MailCache(connections(config), root == null || root.isBlank()
+        // The sign-in redirect must work before the mailbox database is configured.
+        var source = new Connections() {
+            private volatile Connections pool;
+            public Connection open() throws SQLException {
+                if (pool == null) pool = connections(config);
+                return pool.open();
+            }
+        };
+        return new MailCache(source, root == null || root.isBlank()
                 ? Path.of(System.getProperty("java.io.tmpdir"), "gator-mail-attachments") : Path.of(root));
     }
 
