@@ -104,6 +104,24 @@ final class MailLabels {
         labels.put("SubjectKeywords", message(messages, "Subject keywords", 0));
         labels.put("MessageText", message(messages, "Message text", 0));
         labels.put("EveryField", message(messages, "The message must match all the fields you fill in.", 0));
+        labels.put("PoolName", message(messages, "Name", 0));
+        labels.put("PoolActions", message(messages, "Action", 1));
+        labels.put("PoolGroups", message(messages, "Group", 1));
+        labels.put("PoolStatus", message(messages, "Status", 0));
+        labels.put("PoolValue", message(messages, "Value", 0));
+        labels.put("PoolType", message(messages, "Type", 0));
+        labels.put("PoolDelete", message(messages, "Delete", 0));
+        labels.put("SearchContacts", message(messages, "Search contacts", 0));
+        labels.put("ContactOwner", message(messages, "Contact owner", 0));
+        labels.put("MailboxContacts", message(messages, "Mailbox contacts", 0));
+        labels.put("WriteContact", message(messages, "Write to contact", 0));
+        labels.put("NewContact", message(messages, "New contact", 0));
+        labels.put("Messages", message(messages, "Messages", 0));
+        labels.put("AddedBy", message(messages, "Added by", 0));
+        labels.put("SearchFolders", message(messages, "Search folders", 0));
+        labels.put("SearchActivity", message(messages, "Search activity", 0));
+        labels.put("DeleteContact", message(messages, "Delete contact", 0));
+        labels.put("DeleteFolder", message(messages, "Delete folder", 0));
         return Map.copyOf(labels);
     }
 }

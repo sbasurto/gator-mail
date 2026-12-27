@@ -80,14 +80,62 @@
       child.click();
     }
   });
+  function mountPool(table) {
+    const name = table.dataset.mailPool;
+    const heads = [...table.tHead.rows[0].cells];
+    const keys = heads.map(head => head.dataset.field || head.className);
+    const form = $(".mail-filter-search");
+    const settings = form?.elements;
+    const order = settings && ((field,descending) => {
+      settings.listSort.value = field;
+      settings.listDir.value = descending ? "desc" : "asc";
+      form.requestSubmit();
+    });
+    const controller = getPool({
+      screen:"mail."+name, table, order,
+      provider: () => ({
+        columnas: Object.fromEntries(keys.map(k => [k,{}])),
+        columnasOrden: keys,
+        renglones: [...table.tBodies[0].rows]
+      }),
+      value: (row,key) => key === "who" ? row.querySelector(".text").textContent :
+        key === "files" ? +row.classList.contains("has-file") :
+        key === "when" ? row.dataset.epoch : row.querySelector("."+key).textContent
+    });
+    if (!settings) return controller;
+    settings.listSize.onchange = () => form.requestSubmit();
+    const menu = $("#pool-columns");
+    const visible = new Set(keys);
+    heads.forEach((head,i) => {
+      const field = keys[i];
+      if (settings.listSort.value === field)
+        head.setAttribute("aria-sort", settings.listDir.value === "desc" ? "descending" : "ascending");
+      if (!i || field === "actions") return;
+      const label = document.createElement("label"), check = document.createElement("input");
+      check.type = "checkbox";
+      const pref = "pool."+name+"."+field;
+      check.checked = get(pref,"1") === "1";
+      if (!check.checked) visible.delete(field);
+      check.onchange = () => {
+        if (check.checked) visible.add(field); else visible.delete(field);
+        put(pref,Number(check.checked));
+        controller.display([...visible]);
+      };
+      label.append(check,head.textContent.trim());
+      menu.append(label);
+    });
+    controller.display([...visible]);
+    return controller;
+  }
   function desk() {
-    const table = $("#v-users, #v-rules");
+    const table = $(".records table[data-mail-pool]");
+    if (!table) return;
+    const kind = table.dataset.mailPool;
     const dialog = $("#v-record");
     const create = $('[data-do="createRecord"]');
     const txt = document.body.dataset;
-    if (!dialog) return;
-    const source = document.getElementById(create.dataset.target);
-    create.hidden = !source;
+    const source = create && document.getElementById(create.dataset.target);
+    if (create) create.hidden = !source;
     function edit(form, label) {
       const old = form.parentElement, hidden = form.hidden;
       dialog.querySelector("h2").textContent = label;
@@ -107,10 +155,9 @@
     }
     if (source) create.onclick = () => edit(source,create.title);
     if ($("#mail-new-filter")?.open) create.click();
-    if (!table) return;
-    const directory = table.id === "v-users";
-    const records = all(directory ? ".mail-record .mail-admin-user" : ".mail-record .mail-filter-rule-form");
-    const body = table.querySelector("tbody");
+    const directory = kind === "users";
+    const records = all(".v-sources form:not(.mail-admin-new):not(.mail-folder-admin-new)");
+    const body = table.tBodies[0];
     const cell = (row, value, cls) => {
       const td = row.insertCell();
       if (cls) td.className = cls;
@@ -122,65 +169,82 @@
       node.className = "v-icon vi-" + key;
       return node;
     };
-    records.forEach((record,index) => {
-      record.parentElement.hidden = true;
-      const row = body.insertRow();
-      const f = record.elements;
-      const enabled = directory ? f.enabled.value === "true" : f.enabled.checked;
-      const label = enabled ? (directory ? txt.allowed : txt.active) : (directory ? txt.denied : txt.paused);
-      if (directory) {
-        const who = cell(row,f.name.value,"userName");
-        const avatar = document.createElement("span");
-        avatar.className = "avatar";
-        avatar.textContent = f.name.value.split(/\s+/).slice(0,2).map(s => s.charAt(0)).join("").toUpperCase();
-        who.prepend(avatar);
-        cell(row,f.user.value);
-        cell(row,f.email.value);
-        cell(row,f.sessionTimeoutMinutes.value + " min");
-      } else {
-        const chosen = select => select.selectedOptions[0]?.textContent || "";
-        cell(row,f.priority.value);
-        cell(row,f.name.value,"ruleName");
-        cell(row,chosen(f.field)+" "+chosen(f.operator)+" “"+f.value.value+"”");
-        cell(row,chosen(f.destination)).prepend(icon("folder"));
-      }
-      const state = document.createElement("span");
-      state.className = "state" + (enabled ? "" : " off");
-      state.textContent = label;
-      cell(row,"").append(state);
-      const actions = cell(row,"");
+    records.forEach(record => {
+      const row = body.insertRow(), f = record.elements;
+      const actions = document.createElement("td");
       const action = (title, key, handle) => {
         const button = document.createElement("button");
         button.type = "button";
         button.className = key === "trash" ? "icon danger" : "icon";
         button.title = title;
-        button.setAttribute("aria-label", title + " " + f.name.value);
+        button.setAttribute("aria-label", title + " " + (f.name?.value || ""));
         button.append(icon(key));
         button.onclick = handle;
         actions.append(button);
       };
-      action(txt.edit,"edit",()=>edit(record,txt.edit+" · "+f.name.value));
-      const remove = record.querySelector(".mail-filter-delete");
-      if (remove) action(txt.delete,"trash",()=>remove.click());
+      if (kind === "spam") {
+        for (const node of record.querySelectorAll("small,strong,span")) cell(row,node.textContent);
+        const button = record.querySelector(".mail-global-spam-delete");
+        const unblock = button.cloneNode(true);
+        unblock.type = "button";
+        unblock.onclick = () => button.click();
+        actions.append(unblock);
+      } else {
+        if (directory || kind === "contacts") {
+          const who = cell(row,f.name.value,"userName");
+          const avatar = document.createElement("span");
+          avatar.className = "avatar";
+          avatar.textContent = f.name.value.trim().split(/\s+/).slice(0,2).map(s => s.charAt(0)).join("").toUpperCase();
+          who.prepend(avatar);
+          if (directory) cell(row,f.user.value);
+          cell(row,f.email.value);
+          if (directory) cell(row,f.sessionTimeoutMinutes.value + " min");
+          if (kind === "contacts") {
+            if (f.owner) cell(row,f.owner.value);
+            if (f.group) cell(row,f.group.value);
+            if (f.email.value) action(txt.write,"mail",() => {
+              const next = new URL(record.getAttribute("action"),location.href);
+              next.search = new URLSearchParams({action:"compose",recipient:f.email.value});
+              location.assign(next);
+            });
+          }
+        } else if (kind === "folders") {
+          cell(row,f.folder.value,"ruleName").prepend(icon("folder"));
+          cell(row,record.querySelector(".mail-admin-status").textContent);
+        } else {
+          const chosen = select => select.selectedOptions[0]?.textContent || "";
+          cell(row,f.priority.value);
+          cell(row,f.name.value,"ruleName");
+          cell(row,chosen(f.field)+" "+chosen(f.operator)+" “"+f.value.value+"”");
+          cell(row,chosen(f.destination)).prepend(icon("folder"));
+        }
+        if (directory || kind === "rules") {
+          const enabled = directory ? f.enabled.value === "true" : f.enabled.checked;
+          const state = document.createElement("span");
+          state.className = "state" + (enabled ? "" : " off");
+          state.textContent = enabled ? (directory ? txt.allowed : txt.active) : (directory ? txt.denied : txt.paused);
+          cell(row,"").append(state);
+        }
+        const modify = () => edit(record,txt.edit+" · "+f.name.value);
+        action(txt.edit,"edit",modify);
+        row.ondblclick = e => { if (!e.target.closest("button")) modify(); };
+        const remove = record.querySelector(".mail-filter-delete");
+        if (remove) action(txt.delete,"trash",()=>remove.click());
+        const destroy = record.querySelector('[value="contactDelete"],[value="folderDelete"]');
+        if (destroy) {
+          const title = kind === "contacts" ? txt.deleteContact : txt.deleteFolder;
+          const confirm = async () => {
+            const answer = await Swal.fire({target:record.closest("dialog") || document.body, titleText:title,
+              text:f.name.value,icon:"warning",showCancelButton:true,confirmButtonText:txt.confirmDelete,cancelButtonText:txt.cancel});
+            if (answer.isConfirmed) record.requestSubmit(destroy);
+          };
+          destroy.onclick = e => { e.preventDefault(); confirm(); };
+          action(title,"trash",confirm);
+        }
+      }
+      row.append(actions);
     });
-    if (!directory) return;
-    let page = 0;
-    const input = $("#v-find");
-    function render() {
-      const query = input.value.trim().toLowerCase();
-      const matches = [...body.rows].filter(row => row.textContent.toLowerCase().includes(query));
-      const start = page * 10;
-      const visible = new Set(matches.slice(start,start+10));
-      for (const row of body.rows) row.hidden = !visible.has(row);
-      $(".v-range").textContent = (matches.length ? start+1 : 0)+"–"+(start+visible.size)+" de "+matches.length;
-      $(".v-desk .pager strong").textContent = page+1;
-      $('[data-do="vprev"]').disabled = !page;
-      $('[data-do="vnext"]').disabled = start+10 >= matches.length;
-    }
-    input.oninput = $('[data-do="find"]').onclick = () => { page=0; render(); };
-    $('[data-do="vprev"]').onclick = () => { page--; render(); };
-    $('[data-do="vnext"]').onclick = () => { page++; render(); };
-    render();
+    mountPool(table);
   }
   if (app.classList.contains("manage")) desk();
 
@@ -212,9 +276,14 @@
     url.searchParams.delete("nav");
     history.replaceState(history.state, "", url);
   }
-  const savedUrl = new URL(url);
-  savedUrl.searchParams.delete("action");
-  put("return", savedUrl.pathname + savedUrl.search);
+  function rememberList() {
+    const saved = new URL(url);
+    for (const param of ["action","uid","reader"]) saved.searchParams.delete(param);
+    put("return", saved.pathname + saved.search);
+  }
+  rememberList();
+  const mailTable = pool.querySelector("table[data-mail-pool]");
+  const mailPool = mailTable && mountPool(mailTable);
   const rows = all("tr[data-id]");
   const form = $("#v-search"), filters = $("#v-filter");
   const columns = $("#v-columns"), scroller = $(".scroller");
@@ -261,6 +330,10 @@
         input.name === "bytes" ? input.checked : !input.checked);
       put("column." + input.name, Number(input.checked));
     });
+    if (mailPool) {
+      const visible = [...mailTable.tHead.rows[0].cells].map(head => head.className);
+      mailPool.display(visible.filter(k => !columns.querySelector('input[name="'+k+'"]:not(:checked)')));
+    }
   }
   function readColumns() {
     columns.querySelectorAll("input").forEach(input => {
@@ -346,6 +419,12 @@
       if (!automatic) location.assign(target);
       return;
     }
+    // A visible preview can expand while IMAP acknowledges the read flag.
+    if (expand && reader?.dataset.uid === uid) {
+      full = true;
+      reader.scrollTop = 0;
+      layout();
+    }
     if (pending?.uid === uid && pending.automatic === automatic) {
       pending.expand ||= expand;
       return;
@@ -394,7 +473,7 @@
         put("scroll", scroller.scrollTop);
         url.href = target.href;
         history.replaceState(history.state,"",url);
-        put("return",url.pathname + url.search);
+        rememberList();
       }
       $(".is-selected")?.classList.remove("is-selected");
       row.classList.add("is-selected");
@@ -488,16 +567,6 @@
     const b = event.target.closest("[data-do],[data-sort]");
     if (!b) return;
     const op = b.dataset.do;
-    if (b.dataset.sort) {
-      const key = b.dataset.sort;
-      const direction = b.getAttribute("aria-pressed") === "true" ? -1 : 1;
-      b.setAttribute("aria-pressed",String(direction === 1));
-      const value = row => key === "who" ? row.querySelector(".text").textContent :
-        key === "files" ? String(row.classList.contains("has-file")) :
-        key === "when" ? row.dataset.epoch : row.querySelector("." + key).textContent;
-      rows.sort((a,b) => direction * value(a).localeCompare(value(b),"es",{numeric:true}));
-      rows[0]?.parentElement.append(...rows);
-    }
     if (op === "mode") {
       mode = b.dataset.mode;
       full = false;
@@ -505,6 +574,7 @@
       firstPreview();
     }
     if (op === "expand" || op === "back") {
+      if (pending) pending.expand = op === "expand";
       if (op === "back" && mode === "b" && small.matches) return location.assign(withFilters($(".v-open").href.split("&uid=")[0]));
       full = op === "expand";layout();
     }

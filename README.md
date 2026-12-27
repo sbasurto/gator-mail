@@ -28,6 +28,16 @@ almacenar contraseñas por usuario.
 - `gator-lib` 1.0.0-SNAPSHOT. Durante el desarrollo se resuelve como un build
   compuesto desde `../gator-lib`.
 
+## Listados compartidos
+
+El WAR incluye el motor canónico `../../internal/lib/js/pool.js`. Para compilar
+se requiere ese archivo junto al árbol de proyectos Java. Los siete listados de
+`screens/mail.json` usan `getPool` con filas DOM autorizadas por Mail. El motor
+ordena y controla las columnas sin interpretar el texto del correo como HTML.
+Correo ordena la página visible. En Contactos, Mis carpetas, Usuarios, Mis filtros,
+Spam global y Actividad reciente, el servlet busca y ordena antes de paginar
+los registros autorizados. Solo un administrador puede consultar propietario y grupos.
+
 ## Configuración IMAP
 
 El proceso de Tomcat puede recibir estas variables de entorno:
@@ -62,8 +72,9 @@ El listado de carpetas y mensajes se sirve desde la caché reconstruible de
 destinatarios Para/CC/CCO, asunto, fecha, estado leído y la identidad IMAP `(carpeta, UIDVALIDITY, UID)`;
 los cuerpos y adjuntos permanecen exclusivamente en Dovecot.
 
-La bandeja consulta mensajes nuevos al pulsar una carpeta o **Mostrar**.
-En un buzón sin caché, pulsar **Entrada** o **Mostrar** inicia la primera carga.
+**Entrada** abre la última lista de PostgreSQL sin esperar a IMAP. Para traer
+mensajes nuevos o llenar por primera vez un buzón vacío, pulsa **Mostrar**.
+Las demás carpetas conservan la actualización al pulsarlas.
 No hay sondeo periódico. Abrir el correo, paginar, filtrar por encabezados
 (De, Para, CC, CCO y Asunto), fecha o estado y limpiar filtros usan PostgreSQL.
 Contenido, adjuntos y destacados requieren consultar IMAP y se limitan a
@@ -85,7 +96,7 @@ Para/CC/CCO, remitente y asunto. Antes del WAR, aplicar el cambio canónico
 y publicar `mail/postgresql/mail_pg_cache.sql` desde `internal`, mediante el
 deployer. En instalaciones nuevas, crear primero `mail_carpetas`, aplicar ese
 cambio y después instalar las funciones de caché. Los encabezados antiguos se
-rehidratan desde IMAP al abrir cada carpeta; los valores NULL identifican esa
+rehidratan desde IMAP al actualizar cada carpeta; los valores NULL identifican esa
 actualización pendiente. `db/mail_sent_test.sql` verifica búsqueda, paginación,
 aislamiento entre buzones e hidratación en una base desechable con dos usuarios.
 El tablero calcula los remitentes de los últimos siete días y los históricos

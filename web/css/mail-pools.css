@@ -1,0 +1,17 @@
+#gm04 .v-desk .v-sources, #gm04 .records [hidden] { display:none !important }
+#gm04 .v-desk .mail-filter-search select { min-width:60px; padding-inline:8px 21px }
+#gm04 .v-desk .pool-columns-toggle { order:3; padding:0 9px }
+#gm04 #pool-columns { inset:155px 18px auto auto; max-height:60vh; overflow:auto }
+#gm04 #pool-columns label { margin:0; padding:7px 10px; cursor:pointer }
+#gm04 #pool-columns label:hover { background:var(--soft) }
+#gm04 .records th button { color:inherit; font:inherit; padding:0; border:0; background:none; gap:5px; min-height:32px }
+#gm04 .records th .v-icon { width:13px; opacity:.6 }
+#gm04 .records th[aria-sort] button, #gm04 .records th button:hover { color:var(--blue) }
+#gm04 .records th[aria-sort=descending] .v-icon { transform:rotate(180deg) }
+#gm04 .records td:last-child:has(button) { white-space:nowrap }
+#gm04 #v-record :is(.mail-admin-contact,.mail-folder-admin-row,.mail-folder-admin-new) {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:8px; margin:0; border:0
+}
+@media (max-width:700px) {
+    #gm04 #v-record :is(.mail-admin-contact,.mail-folder-admin-row,.mail-folder-admin-new) { grid-template-columns:1fr }
+}

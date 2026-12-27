@@ -922,7 +922,7 @@ public final class MailServlet extends HttpServlet {
 
     static void workspace(Map<String, Object> model) {
         model.put("ui", MailLabels.TEXT);
-        boolean control = List.of("configurationFiltersView", "configurationUsersView", "configurationOptionsView")
+        boolean control = List.of("configurationContactsView", "configurationFoldersView", "configurationFiltersView", "configurationUsersView", "configurationOptionsView")
                 .stream().anyMatch(key -> Boolean.TRUE.equals(model.get(key)));
         model.put("mailNavigation", !control);
         model.put("standaloneHeader", !Boolean.TRUE.equals(model.get("mailContent")));
@@ -1023,10 +1023,18 @@ public final class MailServlet extends HttpServlet {
     }
 
 
+    // Links from older pages can still request a refresh when navigating to Inbox.
+    static boolean refreshFolder(String action, String folder, String nav) {
+        return "refresh".equals(action) && (!"1".equals(nav)
+                || (folder != null && !folder.isBlank() && !"INBOX".equalsIgnoreCase(folder)));
+    }
+
     private void mailboxModel(Map<String, Object> model, HttpServletRequest request, String mailbox,
             String accessToken) throws Exception {
         String requested = request.getParameter("folder");
-        if ("refresh".equals(request.getParameter("action"))) {
+        String action = request.getParameter("action");
+        boolean refresh = refreshFolder(action, requested, request.getParameter("nav"));
+        if (refresh) {
             String target = requested == null || requested.isBlank() ? "INBOX" : requested;
             if (!"1".equals(request.getParameter("nav"))
                     || cachedFolders(mailbox).stream().noneMatch(f -> f.name().equals(target)))
@@ -1057,11 +1065,23 @@ public final class MailServlet extends HttpServlet {
         model.put("invitationSyncFailed", "0".equals(request.getParameter("sync"))
                 && request.getParameter("invite") != null);
 
-        String action = request.getParameter("action");
         if ("compose".equals(action) || "reply".equals(action) || "replyAll".equals(action)
                 || "forward".equals(action) || "editDraft".equals(action)) {
             model.put("composeView", true);
             model.put("composeAction", false);
+            if ("compose".equals(action) && request.getParameter("recipient") != null) {
+                String recipient = request.getParameter("recipient").strip();
+                if (recipient.length() > 320 || recipient.chars().anyMatch(Character::isISOControl))
+                    throw new IllegalArgumentException("Correo inválido");
+                try {
+                    var address = new InternetAddress(recipient, true);
+                    if (!recipient.equals(address.getAddress()) || address.isGroup())
+                        throw new IllegalArgumentException("Correo inválido");
+                } catch (jakarta.mail.internet.AddressException invalid) {
+                    throw new IllegalArgumentException("Correo inválido", invalid);
+                }
+                model.put("composeTo", recipient);
+            }
             contactsModel(model, mailbox);
             signatureModel(model, mailbox);
             if (!"compose".equals(action) && !"editDraft".equals(action)) {
@@ -1110,7 +1130,7 @@ public final class MailServlet extends HttpServlet {
         model.put("correspondentLabel", MailLabels.TEXT.get("Enviados".equals(selected.label()) ? "To" : "From"));
 
         boolean peek = panel && "1".equals(request.getParameter("peek"));
-        model.put("loadDetails", !panel && ("refresh".equals(action) || remote || uid != null));
+        model.put("loadDetails", !panel && (refresh || remote || uid != null));
         if (uid != null && uid.matches("[0-9]+")) {
             ImapMailbox.Mail mail = null;
             try {
@@ -2396,8 +2416,10 @@ public final class MailServlet extends HttpServlet {
                 } else {
                     value.addProperty("name", request.getParameter("name"));
                     value.addProperty("email", request.getParameter("email"));
-                    value.addProperty("owner", request.getParameter("owner"));
-                    value.addProperty("group", request.getParameter("group"));
+                    if (admin) {
+                        value.addProperty("owner", request.getParameter("owner"));
+                        value.addProperty("group", request.getParameter("group"));
+                    }
                     checked(mailDbCall("mail_fn_admin_contacto_guardar", gson.toJson(value)));
                 }
                 response.sendRedirect("mail?action=settings&section=contacts");
@@ -2461,7 +2483,7 @@ public final class MailServlet extends HttpServlet {
                     .map(folder -> Map.<String, Object>of("name", folder.name(), "label", folder.label(),
                             "messages", folder.total()))
                     .toList();
-            model.put("configurationFolders", folders);
+            pagePool(model, request, "folders", "configurationFolders", folders);
             model.put("configurationFoldersEmpty", folders.isEmpty());
         } else if ("filters".equals(section)) {
             filtersModel(model, request, session, mailbox, mailFolders);
@@ -2522,7 +2544,7 @@ public final class MailServlet extends HttpServlet {
                 item.put("deleteAvailable", linked && (!centralMode || !user.get("mailboxRetired").getAsBoolean()) && !destinations.isEmpty());
                 users.add(item);
             }
-            model.put("configurationUsers", users);
+            pagePool(model, request, "users", "configurationUsers", users);
             model.put("configurationUserCount", users.size());
             model.put("configurationActiveUserCount", users.stream()
                     .filter(user -> Boolean.TRUE.equals(user.get("enabled"))).count());
@@ -2531,11 +2553,15 @@ public final class MailServlet extends HttpServlet {
             List<Map<String, Object>> contacts = new ArrayList<>();
             for (JsonElement element : result.getAsJsonArray("contactos")) {
                 JsonObject contact = element.getAsJsonObject();
-                contacts.add(Map.of("id", contact.get("id").getAsString(),
-                        "name", contact.get("name").getAsString(), "email", contact.get("email").getAsString(),
-                        "owner", contact.get("owner").getAsString(), "group", contact.get("group").getAsString()));
+                Map<String, Object> row = new LinkedHashMap<>();
+                for (String key : List.of("id", "name", "email")) row.put(key, contact.get(key).getAsString());
+                if (Boolean.TRUE.equals(model.get("configurationAdminAvailable"))) {
+                    row.put("owner", contact.get("owner").getAsString());
+                    row.put("group", contact.get("group").getAsString());
+                }
+                contacts.add(row);
             }
-            model.put("configurationContacts", contacts);
+            pagePool(model, request, "contacts", "configurationContacts", contacts);
         }
     }
 
@@ -2652,9 +2678,7 @@ public final class MailServlet extends HttpServlet {
         model.put("filterRulesEmpty", rules.isEmpty());
         model.put("filterRulesAvailable", !rules.isEmpty());
         if ("rules".equals(tab)) {
-            filterListModel(model, rules, request.getParameter("listQuery"), request.getParameter("listPage"),
-                    request.getParameter("listSize"), tab);
-            model.put("filterRules", model.get("filterList"));
+            pagePool(model, request, tab, "filterRules", rules);
         }
         JsonObject state = result.getAsJsonObject("estado");
         model.put("filterStatus", filterStatus(state.get("status").getAsString()));
@@ -2671,7 +2695,7 @@ public final class MailServlet extends HttpServlet {
                     "attempt", row.get("attempt").getAsInt(), "date", row.get("date").getAsString(),
                     "detail", row.get("detail").getAsString()));
         }
-        model.put("filterAudit", audit);
+        if ("activity".equals(tab)) pagePool(model, request, tab, "filterAudit", audit);
         model.put("filterAuditEmpty", audit.isEmpty());
         if ("spam".equals(tab)) {
             JsonObject global = checked(mailDbCall("mail_fn_admin_spam", mailbox));
@@ -2685,12 +2709,9 @@ public final class MailServlet extends HttpServlet {
                         "date", rule.get("date").getAsString(),
                         "status", pending == 0 ? "Activo" : "Revisando " + pending + " buzones"));
             }
-            model.put("globalSpam", blocked);
             model.put("globalSpamAvailable", !blocked.isEmpty());
             model.put("globalSpamEmpty", blocked.isEmpty());
-            filterListModel(model, blocked, request.getParameter("listQuery"), request.getParameter("listPage"),
-                    request.getParameter("listSize"), tab);
-            model.put("globalSpam", model.get("filterList"));
+            pagePool(model, request, tab, "globalSpam", blocked);
         }
     }
 
@@ -2698,15 +2719,53 @@ public final class MailServlet extends HttpServlet {
         return "spam".equals(value) ? "spam" : "activity".equals(value) ? "activity" : "rules";
     }
 
+    // Only fields shown by the canonical pool may influence search, order or result counts.
+    private static final Map<String, List<String>> POOL_FIELDS = Map.of(
+            "contacts", List.of("name", "email", "owner", "group"),
+            "folders", List.of("name", "label", "messages"),
+            "users", List.of("name", "id", "email", "sessionTimeoutMinutes", "enabled"),
+            "rules", List.of("priority", "name", "value", "destination", "enabled"),
+            "spam", List.of("scope", "value", "actor", "date", "status"),
+            "activity", List.of("date", "uid", "rule", "destination", "status", "attempt", "detail"));
+
+    static void pagePool(Map<String, Object> model, HttpServletRequest request, String pool,
+            String key, List<Map<String, Object>> rows) {
+        filterListModel(model, rows, request.getParameter("listQuery"), request.getParameter("listPage"),
+                request.getParameter("listSize"), pool, request.getParameter("listSort"),
+                "desc".equals(request.getParameter("listDir")));
+        model.put(key, model.get("filterList"));
+    }
+
     static void filterListModel(Map<String, Object> model, List<Map<String, Object>> rows,
             String queryValue, String pageValue, String sizeValue, String tab) {
+        filterListModel(model, rows, queryValue, pageValue, sizeValue, tab, null, false);
+    }
+
+    static void filterListModel(Map<String, Object> model, List<Map<String, Object>> rows,
+            String queryValue, String pageValue, String sizeValue, String tab, String sort, boolean descending) {
+        List<String> fields = POOL_FIELDS.get(tab);
+        if ("contacts".equals(tab) && !Boolean.TRUE.equals(model.get("configurationAdminAvailable")))
+            fields = fields.subList(0, 2);
         String query = searchQuery(queryValue);
         int size = "25".equals(sizeValue) ? 25 : "50".equals(sizeValue) ? 50 : 10;
         String term = query.toLowerCase(Locale.ROOT);
-        // ponytail: the existing DB functions return all rows; move search/count/limit to SQL if this becomes costly.
-        List<Map<String, Object>> matches = rows.stream().filter(row -> row.values().stream()
-                .filter(value -> value instanceof String || value instanceof Number)
-                .anyMatch(value -> value.toString().toLowerCase(Locale.ROOT).contains(term))).toList();
+        // shortcut: page the authorized result in memory until the catalog functions support SQL limits.
+        List<Map<String, Object>> matches = new ArrayList<>();
+        for (var row : rows) {
+            if (term.isEmpty() || fields.stream().anyMatch(field ->
+                    String.valueOf(row.getOrDefault(field, "")).toLowerCase(Locale.ROOT).contains(term))) matches.add(row);
+        }
+        String order = sort != null && fields.contains(sort) ? sort : "";
+        if (!order.isEmpty()) {
+            java.util.Comparator<Map<String, Object>> comparator = (left, right) -> {
+                Object a = left.get(order), b = right.get(order);
+                if (a instanceof Number x && b instanceof Number y) return Long.compare(x.longValue(), y.longValue());
+                return String.valueOf(a).compareToIgnoreCase(String.valueOf(b));
+            };
+            matches.sort(descending ? comparator.reversed() : comparator);
+        }
+        model.put("listSort", order);
+        model.put("listDir", descending ? "desc" : "asc");
         int pages = Math.max(1, (matches.size() + size - 1) / size);
         int current = Math.min(page(pageValue), pages);
         int start = (current - 1) * size;
@@ -2722,7 +2781,12 @@ public final class MailServlet extends HttpServlet {
                 : (start + 1) + "–" + end + " de " + matches.size() + " · Página " + current + " de " + pages);
         model.put("filterListHasPrevious", current > 1);
         model.put("filterListHasNext", current < pages);
-        String href = "mail?action=settings&section=filters&filterTab=" + filterTab(tab)
+        String section = switch (tab) {
+            case "contacts", "folders", "users" -> tab;
+            default -> "filters&filterTab=" + filterTab(tab);
+        };
+        String href = "mail?action=settings&section=" + section
+                + "&listSort=" + order + "&listDir=" + (descending ? "desc" : "asc")
                 + "&listQuery=" + url(query) + "&listSize=" + size + "&listPage=";
         model.put("filterListPrevious", href + Math.max(1, current - 1));
         model.put("filterListNext", href + Math.min(pages, current + 1));
@@ -2900,7 +2964,8 @@ public final class MailServlet extends HttpServlet {
                 + (systemFolder(folder) ? "mail-folder-system " : "")
                 + ("Papelera".equals(folder.label()) ? "mail-folder-trash " : "")
                 + "mail-folder-depth-" + Math.min(8, folder.depth() + 1));
-        model.put("href", mailboxHref(folder.name(), "", 1, size) + "&action=refresh&nav=1");
+        model.put("href", mailboxHref(folder.name(), "", 1, size)
+                + ("INBOX".equalsIgnoreCase(folder.name()) ? "" : "&action=refresh&nav=1"));
         model.put("label", folder.label());
         model.put("count", (folder.unread() > 0 ? folder.unread() + " sin leer · " : "") + folder.total());
         model.put("navCount", "Borradores".equals(folder.label()) ? folder.total() : folder.unread());

@@ -42,6 +42,10 @@ tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 tasks.named('war') {
     dependsOn configurations.sharedErrorPages
     webAppDirectory = file('web')
+    // Package the canonical engine with the WAR so Mail never depends on the host's /elib version.
+    def poolEngine = file('../../internal/lib/js/pool.js')
+    inputs.file(poolEngine)
+    from(poolEngine) { into 'assets' }
     // Mail needs the shared error presentation, without exposing the other applications' JSP endpoints.
     from({ zipTree(configurations.sharedErrorPages.singleFile) }) {
         include 'META-INF/resources/errors/access-error.jspf'

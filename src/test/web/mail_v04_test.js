@@ -14,6 +14,7 @@ async function check(engine) {
         const p = await browser.newPage({viewport:{width:1366,height:768}});
         p.setDefaultTimeout(3500);
         const errors = [], posts = [], images = [];
+        let delaySeen;
         p.on('pageerror', error => errors.push(String(error)));
         await p.route('**/*', async route => {
             const request = route.request(), url = new URL(request.url());
@@ -22,6 +23,7 @@ async function check(engine) {
                 if (request.method() === 'POST') {
                     const data = new URLSearchParams(request.postData());
                     posts.push(data);
+                    if (data.get('flag') === 'seen') await delaySeen;
                     return route.fulfill({json:{1:{starred:true,files:true,bytes:1024,excerpt:'Aviso de entrega'}}});
                 }
                 if (url.searchParams.get('action') === 'htmlContent') {
@@ -50,6 +52,7 @@ async function check(engine) {
             const candidates = name.startsWith('/elib/') ? ['../../internal/lib/external'+name.slice(5),
                 '../../internal/lib'+name.slice(5)] : [path.join(web,relative),path.join('web',relative),
                 path.join('../gator-lib-web-resources/src/META-INF/resources',relative)];
+            if (relative === "assets/pool.js") candidates.unshift(process.env.GATOR_POOL_ENGINE || "../../internal/lib/js/pool.js");
             const file = candidates.find(file => fs.existsSync(file) && fs.statSync(file).isFile());
             return file ? route.fulfill({path:file}) : route.fulfill({status:404,body:''});
         });
@@ -69,6 +72,7 @@ async function check(engine) {
             if (params.get('action') === 'readerPanel') panels.push(params);
         });
         await open('inbox');
+        assert(await p.isVisible('[data-pool-id="mail.mail"] tr[data-id="1"]'));
         await p.waitForSelector('#mail-reader-panel[data-uid="1"]');
         assert.equal(panels.length,1);
         assert.equal(panels[0].get('peek'),'1');
@@ -100,6 +104,12 @@ async function check(engine) {
         assert.deepEqual(posts.map(form => form.get('action')),['poolDetails','messageFlag']);
         assert.deepEqual(posts[0].getAll('uid'),['1']);
         assert.equal(posts[1].get('value'),'0');
+        await click('.v-side a[data-folder="INBOX"]');
+        assert.equal(gets.at(-1).get('folder'),'INBOX');
+        assert(!gets.at(-1).has('action') && !gets.at(-1).has('nav'));
+        assert.equal(posts.length,2);
+        await click('[data-sort=when]');
+        assert.equal(await p.locator('tr[data-id]').first().getAttribute('data-id'),'20');
         await click('.v-side a[data-folder="Sent"]');
         assert.equal(gets.at(-1).get('folder'),'Sent');
         assert.equal(gets.at(-1).get('action'),'refresh');
@@ -168,6 +178,68 @@ async function check(engine) {
         await click('#v-filter [data-do=clear]');
         await p.waitForURL(url => !url.searchParams.has('matchFrom'));
         assert(!gets.at(-1).has('action'));
+        for (const [screen,kind] of Object.entries({contacts:'contacts',folders:'folders',filters:'rules',
+                users:'users','filters-spam-first':'spam','filters-activity-first':'activity'})) {
+            await open(screen);
+            const table = p.locator('[data-pool-id="mail.'+kind+'"]');
+            assert(await table.locator('tbody tr').first().isVisible(), screen);
+            assert(!await p.isVisible('.v-sources'));
+            assert.equal(await p.inputValue('.mail-filter-search [name=listSize]'),'10');
+            await click('[data-do=poolColumns]');
+            await click('#pool-columns input');
+            assert(!await table.locator('th').nth(1).isVisible());
+            await click('#pool-columns input');
+            assert(await table.locator('th').nth(1).isVisible());
+            await p.keyboard.press('Escape');
+            if (kind === 'spam') {
+                await click('.records .mail-global-spam-delete');
+                await click('.swal2-cancel');
+            }
+            if (kind === 'contacts' || kind === 'folders') {
+                await click('.records .danger');
+                await click('.swal2-cancel');
+                await p.locator('.records tbody td').first().dblclick();
+                assert.equal(await p.inputValue('#v-record [name=name]'),kind === 'contacts' ? 'Contacto Uno' : 'Archivo');
+                assert.equal(await p.inputValue('#v-record [name=csrf]'),'csrf-token');
+                await click('#v-record .v-cancel');
+                await click('[data-do=createRecord]');
+                assert.equal(await p.inputValue('#v-record [name=name]'),'');
+                await p.keyboard.press('Escape');
+            }
+        }
+        await open('inbox');
+        await p.waitForSelector('#mail-reader-panel[data-uid="1"]');
+        let confirmRead;
+        delaySeen = new Promise(resolve => {confirmRead = resolve;});
+        const confirmed = p.waitForResponse(r => r.request().postData()?.includes('flag=seen'));
+        await p.dblclick('tr[data-id="1"] .v-open');
+        assert(await p.isVisible('#app.full #mail-reader-panel[data-uid="1"]'));
+        await click('[data-do=back]');
+        confirmRead();
+        await confirmed;
+        await p.waitForSelector('tr[data-id="1"][aria-busy]',{state:'detached'});
+        assert(await p.isVisible('.pool'));
+        await open('contacts-personal');
+        assert.equal(await p.locator('[name=owner],[name=group],[data-field=owner],[data-field=group]').count(),0);
+        assert.equal(await p.locator('.records th').count(),3);
+        await click('.records .vi-mail');
+        await p.waitForURL(/action=compose/);
+        assert.equal(gets.at(-1).get('recipient'),'uno@example.com');
+        await open('contacts');
+        await p.fill('#v-find','Contacto Uno');
+        await click('.records [data-sort=email]');
+        await p.waitForURL(/listSort=email/);
+        assert.equal(gets.at(-1).get('listQuery'),'Contacto Uno');
+        assert.equal(gets.at(-1).get('listDir'),'asc');
+        assert.equal(gets.at(-1).get('section'),'contacts');
+        await open('contacts');
+        await click('.records .vi-edit');
+        await p.fill('#v-record [name=name]','Cambio de prueba');
+        await click('#v-record [value=contactSave]');
+        await p.waitForFunction(() => !document.querySelector('#app'));
+        assert.equal(posts.at(-1).get('action'),'contactSave');
+        assert.equal(posts.at(-1).get('id'),'contacto');
+        assert.equal(posts.at(-1).get('name'),'Cambio de prueba');
         for (const screen of ['filters','users']) {
             await open(screen);
             await click('.records tbody .icon');
@@ -197,6 +269,12 @@ async function check(engine) {
         await open('challenge');
         assert(!await p.isVisible('.v-side'));
         await p.setViewportSize({width:390,height:768});
+        await open('contacts');
+        assert(await p.isVisible('.records .vi-edit'));
+        assert(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
+        await click('.records .vi-edit');
+        assert(await p.isVisible('#v-record [name=email]'));
+        await p.keyboard.press('Escape');
         await open('message');
         assert.equal(await p.locator('.modes .v-icon:visible').count(),3);
         assert((await p.locator('tr[data-id]').first().boundingBox()).width >= 375);

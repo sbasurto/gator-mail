@@ -156,6 +156,18 @@ public final class AccessCodeSelfCheck {
         assert listing.get("filterListSummary").equals("0 resultados");
         MailServlet.filterListModel(listing, records, "Dominio 26", "1", "50", "spam");
         assert ((List<?>) listing.get("filterList")).equals(List.of(records.getLast()));
+        var contacts = List.of(Map.<String,Object>of("name", "Ana", "owner", "privado"));
+        MailServlet.filterListModel(listing, contacts, "privado", "1", "10", "contacts", "owner", false);
+        assert listing.get("listSort").equals("") && ((List<?>) listing.get("filterList")).isEmpty();
+        listing.put("configurationAdminAvailable", true);
+        MailServlet.filterListModel(listing, contacts, "privado", "1", "10", "contacts", "owner", false);
+        assert listing.get("filterList").equals(contacts);
+        var foldersBySize = java.util.stream.IntStream.rangeClosed(1, 12)
+                .mapToObj(i -> Map.<String,Object>of("messages", i)).toList();
+        MailServlet.filterListModel(listing, foldersBySize, "", "2", "10", "folders", "messages", true);
+        assert listing.get("filterList").equals(List.of(foldersBySize.get(1), foldersBySize.get(0)));
+        assert listing.get("filterListPrevious").toString().contains("section=folders&listSort=messages&listDir=desc");
+
         String rawHeaders = "Received: from relay.example\r\n\tby mail.example\r\n"
                 + "Received: from sender.example\r\nFrom: <sender@example.com>\r\n"
                 + "X-Untrusted: <script>alert('header')</script>";
@@ -467,12 +479,17 @@ public final class AccessCodeSelfCheck {
         assert "inline-1@gator-mail".equals(ImapMailbox.inlineCid(0));
         assert "Spam".equals(ImapMailbox.promotedName("INBOX.Spam", '.'));
         assert ImapMailbox.promotedName("INBOX.Archivo", '.').isEmpty();
+        assert !MailServlet.refreshFolder("refresh", "inbox", "1");
+        assert !MailServlet.refreshFolder("refresh", null, "1");
+        assert MailServlet.refreshFolder("refresh", "INBOX", null);
+        assert MailServlet.refreshFolder("refresh", "Sent", "1");
+        assert !MailServlet.refreshFolder(null, "INBOX", null);
         List<Map<String, Object>> pagedFolders = MailServlet.folderGroups(List.of(
                 new ImapMailbox.FolderInfo("INBOX", "Entrada", "", "INBOX", 0, 0, 1),
                 new ImapMailbox.FolderInfo("Sent", "Enviados", "", "Sent", 0, 0, 4),
                 new ImapMailbox.FolderInfo("INBOX.Spam", "Spam", "INBOX", "INBOX", 1, 0, 3),
                 new ImapMailbox.FolderInfo("Archive", "Archivo", "", "Archive", 0, 0, 50)), "Archive", 60);
-        assert "mail?folder=INBOX&page=1&size=60&action=refresh&nav=1".equals(pagedFolders.get(0).get("href"));
+        assert "mail?folder=INBOX&page=1&size=60".equals(pagedFolders.get(0).get("href"));
         assert "Entrada".equals(pagedFolders.get(0).get("label"));
         assert Boolean.TRUE.equals(pagedFolders.get(0).get("leaf"));
         assert "Enviados".equals(pagedFolders.get(1).get("label"));
@@ -716,7 +733,7 @@ public final class AccessCodeSelfCheck {
             assert html.contains("Sesión cerrada");
             assert html.contains("/gator-mail/css/gator-mail.css?v=267ac1fb3ee5");
             assert html.contains("/elib/js/sweetalert2.all.min.js");
-            assert html.contains("/gator-mail/js/gator-mail.js?v=ab58679fc439");
+            assert html.contains("/gator-mail/js/gator-mail.js?v=85cffd991017");
             assert html.contains("spinner-border");
             assert html.contains("mail-mobile-status");
             assert html.contains("name=\"format\" value=\"json\"");
@@ -1142,13 +1159,26 @@ public final class AccessCodeSelfCheck {
                             Map.entry("href", "mail?folder=INBOX&uid=" + i), Map.entry("initials", "ML"),
                             Map.entry("displayName", "Mariana López"), Map.entry("shortDate", "Hoy, 10:42"),
                             Map.entry("contactName", "Mariana López"), Map.entry("subject", "Propuesta comercial " + i),
-                            Map.entry("stateClass", i == 1 ? "is-selected" : i < 6 ? "is-unread" : "is-read")));
+                            Map.entry("stateClass", i == 1 && !Boolean.TRUE.equals(sample.get("messageView")) ? "is-unread" : i == 1 ? "is-read is-selected" : i < 6 ? "is-unread" : "is-read")));
                 }
                 sample.put("messages", mailRows);
+            }
+            if (List.of("contacts", "folders", "users").contains(screen.getKey())) {
+                String key = screen.getValue().getFirst().replace("View", "");
+                @SuppressWarnings("unchecked")
+                var rows = (List<Map<String, Object>>) sample.get(key);
+                MailServlet.filterListModel(sample, rows, "", "1", "10", screen.getKey());
+                sample.put(key, sample.get("filterList"));
+                sample.put(key + "Class", "active");
             }
             MailServlet.workspace(sample);
             java.nio.file.Files.writeString(directory.resolve(screen.getKey() + ".html"),
                     new GatorJsonView().renderResource("gator-mail/screens/mail.json", sample));
+            if ("contacts".equals(screen.getKey())) {
+                sample.put("configurationAdminAvailable", false);
+                java.nio.file.Files.writeString(directory.resolve("contacts-personal.html"),
+                        new GatorJsonView().renderResource("gator-mail/screens/mail.json", sample));
+            }
             if ("preview".equals(screen.getKey())) {
                 sample.put("mailboxView", false);
                 MailServlet.workspace(sample);
@@ -1180,8 +1210,9 @@ public final class AccessCodeSelfCheck {
     }
 
     private static void filterFixture(Map<String, Object> sample, String tab, String query, String page, String size) {
+        String key = "spam".equals(tab) ? "globalSpam" : "activity".equals(tab) ? "filterAudit" : "filterRules";
         @SuppressWarnings("unchecked")
-        var row = ((List<Map<String, Object>>) sample.get("spam".equals(tab) ? "globalSpam" : "filterRules")).getFirst();
+        var row = ((List<Map<String, Object>>) sample.get(key)).getFirst();
         var rows = java.util.stream.IntStream.rangeClosed(1, 26).mapToObj(i -> {
             Map<String, Object> item = new HashMap<>(row);
             item.put("id", i);
@@ -1190,7 +1221,7 @@ public final class AccessCodeSelfCheck {
             return item;
         }).toList();
         MailServlet.filterListModel(sample, rows, query, page, size, tab);
-        sample.put("spam".equals(tab) ? "globalSpam" : "filterRules", sample.get("filterList"));
+        sample.put(key, sample.get("filterList"));
     }
 
 }

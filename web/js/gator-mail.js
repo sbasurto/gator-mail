@@ -881,35 +881,6 @@
             link.setAttribute('aria-current', 'page');
         }
     });
-    document.querySelectorAll('.mail-admin-list > form.mail-admin-row:not(.mail-admin-new):not(.mail-user-create):not(.mail-global-spam-row), .mail-admin-list > form.mail-filter-rule-form').forEach(form => {
-        const record = document.createElement('details');
-        record.className = 'mail-record';
-        const summary = document.createElement('summary');
-        const name = form.elements.name?.value || form.elements.user?.value || 'Registro';
-        const email = form.elements.email?.value || form.elements.value?.value || '';
-        summary.textContent = name + (email ? ' · ' + email : '');
-        form.before(record);
-        record.append(summary, form);
-    });
-    const contacts = [...document.querySelectorAll('.mail-record:has(.mail-admin-contact)')];
-    if (contacts.length) {
-        const searchLabel = document.createElement('label');
-        searchLabel.className = 'mail-directory-search';
-        searchLabel.textContent = 'Buscar contactos';
-        const search = document.createElement('input');
-        search.type = 'search'; search.className = 'form-control'; search.placeholder = 'Nombre o correo';
-        searchLabel.append(search);
-        const group = contacts[0].parentElement;
-        group.before(searchLabel);
-        const empty = document.createElement('p');
-        empty.className = 'mail-contact-empty'; empty.textContent = 'No se encontraron contactos.'; empty.hidden = true;
-        group.after(empty);
-        search.addEventListener('input', () => {
-            const term = search.value.trim().toLocaleLowerCase('es');
-            contacts.forEach(record => record.hidden = !record.querySelector('summary').textContent.toLocaleLowerCase('es').includes(term));
-            empty.hidden = contacts.some(record => !record.hidden);
-        });
-    }
     const calendar = document.querySelector('.mail-agenda-scroll');
     if (calendar) {
         const button = document.createElement('button');
