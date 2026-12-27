@@ -23,6 +23,7 @@ dependencies {
         exclude group: 'gator.lib', module: 'gator-lib-mydhl'
     }
     implementation 'gator.lib:gator-lib-web-gui:1.0.0-SNAPSHOT'
+    implementation 'gator.lib:gator-lib-i18:1.0.0-SNAPSHOT'
     sharedErrorPages('gator.lib:gator-lib-web-resources:1.0.0-SNAPSHOT') { transitive = false }
     implementation 'org.eclipse.angus:angus-mail:2.0.4'
     implementation 'org.postgresql:postgresql:42.7.10'

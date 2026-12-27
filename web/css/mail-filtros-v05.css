@@ -1,0 +1,36 @@
+/* Búsqueda de correo por campo. */
+#gm04 {
+#v-filter.v-dialog:modal{width:min(620px,95vw)}
+#v-filter .fieldGrid{display:grid;gap:12px 16px;grid-template-columns:repeat(2,minmax(0,1fr));margin:16px 0}
+#v-filter .fieldGrid label{display:grid;gap:4px;font-size:13px;font-weight:600;margin:0;min-width:0}
+#v-filter input[type=search]{width:100%;font-weight:400}
+#v-filter .line{gap:14px}
+#v-filter .line label{margin:0}
+#v-filter .conditions{padding:13px 0;border-block:1px solid var(--line)}
+#v-filter .foot{margin-top:16px}
+#v-filter .hint{line-height:1.5}
+#v-filter .dateChoices button{flex:1}
+
+@media(max-width:550px){
+ #v-filter .fieldGrid{grid-template-columns:minmax(0,1fr);gap:8px}
+ #v-filter .fieldGrid label{grid-template-columns:68px minmax(0,1fr);align-items:center}
+ #v-filter .line{gap:8px}
+ #v-filter .foot{position:sticky;bottom:-14px;background:white;padding:10px 0}
+ #v-filter .conditions label:first-child{width:100%}
+}
+#v-filter .conditions label span{min-width:0}
+#v-filter .line.dateChoices{gap:6px}
+#v-filter .hint{margin:0;font-size:12px}
+#v-filter .foot{display:flex;justify-content:flex-end;gap:8px}
+#v-filter .line.conditions{flex-wrap:wrap}
+#v-filter .outline span{display:inline}
+#v-filter .foot button{flex:0 0 auto;width:auto;padding:0 12px}
+#v-filter .dateChoices button{width:auto}
+#v-filter .line h2{margin:0}
+#v-filter h2{font-size:18px}
+#v-filter .conditions label{white-space:nowrap}
+@media(max-width:550px){
+ #v-filter.v-dialog:modal{padding:14px}
+ 
+}
+}

@@ -36,6 +36,14 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.imageio.ImageIO;
 import org.eclipse.angus.mail.imap.IMAPFolder;
+import org.eclipse.angus.mail.imap.protocol.BODY;
+import org.eclipse.angus.mail.imap.protocol.BODYSTRUCTURE;
+import org.eclipse.angus.mail.imap.protocol.FetchResponse;
+import org.eclipse.angus.mail.imap.protocol.FLAGS;
+import org.eclipse.angus.mail.imap.protocol.MessageSet;
+import org.eclipse.angus.mail.imap.protocol.RFC822SIZE;
+import org.eclipse.angus.mail.imap.protocol.UID;
+
 import org.owasp.html.HtmlPolicyBuilder;
 import org.owasp.html.HtmlSanitizer;
 import org.owasp.html.HtmlStreamEventReceiverWrapper;
@@ -64,7 +72,11 @@ final class ImapMailbox {
                     .allowElements("img").allowAttributes("src", "alt", "title", "width", "height")
                     .onElements("img").allowUrlProtocols("cid").toFactory());
     private static final int MAX_FILE_BYTES = 25 * 1024 * 1024;
-    record FolderInfo(String name, String label, String parent, String root, int depth, int unread, int total) {
+    record FolderInfo(String name, String label, String parent, String root, int depth, int unread, int total,
+            long uidValidity, long uidNext) {
+        FolderInfo(String name, String label, String parent, String root, int depth, int unread, int total) {
+            this(name, label, parent, root, depth, unread, total, 0, 0);
+        }
     }
 
     record Summary(long uid, String from, String to, String cc, String bcc, String subject, Instant sent, boolean seen) {
@@ -161,29 +173,112 @@ final class ImapMailbox {
         return child.equalsIgnoreCase("Spam") ? "Spam" : "";
     }
 
-    MessagePage messages(String mailbox, String folderName, String query, int requestedPage, int size,
-            String accessToken) throws Exception {
-        try (Store store = connect(mailbox, accessToken); Folder folder = folder(store, folderName)) {
+    record PoolDetails(boolean starred, boolean files, long bytes, String excerpt) { }
+
+    // A single read-only, bounded PEEK per page. Only return data for the requested UIDs.
+    Map<Long, PoolDetails> poolDetails(String mailbox, String name, long[] ids, String token) throws Exception {
+        try (Store store = connect(mailbox, token); Folder raw = folder(store, name)) {
+            raw.open(Folder.READ_ONLY);
+            IMAPFolder opened = (IMAPFolder) raw;
+            int[] numbers = Arrays.stream(opened.getMessagesByUID(ids)).filter(java.util.Objects::nonNull)
+                    .mapToInt(Message::getMessageNumber).distinct().sorted().toArray();
+            var result = new LinkedHashMap<Long, PoolDetails>();
+            if (numbers.length == 0) return result;
+            opened.doCommand(protocol -> {
+                var replies = protocol.fetch(MessageSet.createMessageSets(numbers),
+                        "UID FLAGS RFC822.SIZE BODYSTRUCTURE BODY.PEEK[TEXT]<0.1536>");
+                for (var response : replies) {
+                    if (!(response instanceof FetchResponse row)) continue;
+                    UID uid = row.getItem(UID.class);
+                    FLAGS flags = row.getItem(FLAGS.class);
+                    var size = row.getItem(RFC822SIZE.class);
+                    BODYSTRUCTURE structure = row.getItem(BODYSTRUCTURE.class);
+                    if (uid == null || flags == null || structure == null || size == null
+                            || Arrays.stream(ids).noneMatch(id -> id == uid.uid)) continue;
+                    result.put(uid.uid, new PoolDetails(flags.contains(Flags.Flag.FLAGGED),
+                            hasFiles(structure), size.size, excerpt(structure, row.getItem(BODY.class))));
+                }
+                protocol.handleResult(replies[replies.length - 1]);
+                return null;
+            });
+            return result;
+        }
+    }
+
+    private static boolean hasFiles(BODYSTRUCTURE part) {
+        if ("attachment".equalsIgnoreCase(part.disposition)
+                || part.dParams != null && part.dParams.get("filename") != null
+                || part.cParams != null && part.cParams.get("name") != null) return true;
+        return part.bodies != null && Arrays.stream(part.bodies).anyMatch(ImapMailbox::hasFiles);
+    }
+
+    private static String excerpt(BODYSTRUCTURE part, BODY body) {
+        if (body == null || body.getByteArray() == null) return "";
+        try {
+            byte[] data = body.getByteArrayInputStream().readNBytes(1536);
+            String raw = new String(data, java.nio.charset.StandardCharsets.ISO_8859_1);
+            while (part.isMulti() && part.bodies != null && part.bodies.length > 0) {
+                String boundary = part.cParams == null ? null : part.cParams.get("boundary");
+                if (boundary == null) return "";
+                int start = raw.indexOf("--" + boundary);
+                int text = start < 0 ? -1 : raw.indexOf("\r\n\r\n", start);
+                if (text < 0) return "";
+                int end = raw.indexOf("\r\n--" + boundary, text + 4);
+                raw = raw.substring(text + 4, end < 0 ? raw.length() : end);
+                part = part.bodies[0];
+            }
+            if (!"text".equalsIgnoreCase(part.type) || hasFiles(part)
+                    || !("plain".equalsIgnoreCase(part.subtype) || "html".equalsIgnoreCase(part.subtype))) return "";
+            String charset = part.cParams == null ? null : part.cParams.get("charset");
+            var input = new ByteArrayInputStream(raw.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+            var decoded = part.encoding == null ? input : MimeUtility.decode(input, part.encoding);
+            String text = new String(decoded.readNBytes(1536), charset == null ? "UTF-8" : charset);
+            if ("html".equalsIgnoreCase(part.subtype)) text = text.replaceAll("(?s)<[^>]*>"," ");
+            text = text.replaceAll("[\\s\\p{Cntrl}]+", " ").strip();
+            return text.substring(0, Math.min(160, text.length()));
+        } catch (Exception invalidOrPartialMime) {
+            return "";
+        }
+    }
+
+    void setFlag(String mailbox, String name, long[] ids, boolean star, boolean value, String token) throws Exception {
+        try (Store store = connect(mailbox, token); Folder raw = folder(store, name)) {
+            raw.open(Folder.READ_WRITE);
+            Message[] matches = ((UIDFolder) raw).getMessagesByUID(ids);
+            if (matches.length != ids.length || Arrays.asList(matches).contains(null))
+                throw new IllegalArgumentException("Mensaje inexistente");
+            raw.setFlags(matches, new Flags(star ? Flags.Flag.FLAGGED : Flags.Flag.SEEN), value);
+        }
+    }
+
+
+    MessagePage messages(String mailbox, FolderInfo cached, String query, int requestedPage, int size,
+            String accessToken, SearchTerm filter) throws Exception {
+        try (Store store = connect(mailbox, accessToken); Folder folder = folder(store, cached.name())) {
             folder.open(Folder.READ_ONLY);
-            Message[] messages;
-            int total;
-            int page;
-            if (query == null || query.isBlank()) {
-                total = folder.getMessageCount();
-                page = Math.min(requestedPage, Math.max(1, (total + size - 1) / size));
-                int end = total - (page - 1) * size;
-                messages = end < 1 ? new Message[0] : folder.getMessages(Math.max(1, end - size + 1), end);
-            } else {
-                SearchTerm search = new OrTerm(new SearchTerm[]{new FromStringTerm(query), new SubjectTerm(query),
+            IMAPFolder imap = (IMAPFolder) folder;
+            if (imap.getUIDValidity() != cached.uidValidity()) return new MessagePage(List.of(), 0, 1, size, true);
+            SearchTerm search = filter;
+            if (!query.isBlank()) {
+                SearchTerm text = new OrTerm(new SearchTerm[]{new FromStringTerm(query), new SubjectTerm(query),
                         new RecipientStringTerm(Message.RecipientType.TO, query),
                         new RecipientStringTerm(Message.RecipientType.CC, query),
                         new RecipientStringTerm(Message.RecipientType.BCC, query), new BodyTerm(query)});
-                Message[] matches = folder.search(search);
-                total = matches.length;
-                page = Math.min(requestedPage, Math.max(1, (total + size - 1) / size));
-                int end = total - (page - 1) * size;
-                messages = Arrays.copyOfRange(matches, Math.max(0, end - size), Math.max(0, end));
+                search = new jakarta.mail.search.AndTerm(text, filter);
             }
+            Message[] matches = folder.search(search);
+            int total = matches.length;
+            // SEARCH returns matches in sequence order. Exclude arrivals since the last explicit refresh.
+            if (total > 0 && imap.getUIDNext() > cached.uidNext()) {
+                Message[] arrivals = imap.getMessagesByUID(cached.uidNext(), UIDFolder.LASTUID);
+                if (arrivals.length > 0 && arrivals[0] != null && imap.getUID(arrivals[0]) >= cached.uidNext()) {
+                    int first = arrivals[0].getMessageNumber();
+                    while (total > 0 && matches[total - 1].getMessageNumber() >= first) total--;
+                }
+            }
+            int page = Math.min(requestedPage, Math.max(1, (total + size - 1) / size));
+            int end = total - (page - 1) * size;
+            Message[] messages = Arrays.copyOfRange(matches, Math.max(0, end - size), end);
             FetchProfile profile = new FetchProfile();
             profile.add(FetchProfile.Item.ENVELOPE);
             profile.add(FetchProfile.Item.FLAGS);
@@ -268,12 +363,17 @@ final class ImapMailbox {
     }
 
     Mail read(String mailbox, String folderName, long uid, String accessToken) throws Exception {
+        return read(mailbox, folderName, uid, accessToken, false);
+    }
+
+    Mail read(String mailbox, String folderName, long uid, String accessToken, boolean peek) throws Exception {
         try (Store store = connect(mailbox, accessToken); Folder folder = folder(store, folderName)) {
-            folder.open(Folder.READ_WRITE);
+            folder.open(peek ? Folder.READ_ONLY : Folder.READ_WRITE);
             Message message = ((UIDFolder) folder).getMessageByUID(uid);
             if (message == null) return null;
+            if (peek) ((org.eclipse.angus.mail.imap.IMAPMessage) message).setPeek(true);
             Parsed parsed = parse(message);
-            message.setFlag(Flags.Flag.SEEN, true);
+            if (!peek) message.setFlag(Flags.Flag.SEEN, true);
             String body = parsed.html.isBlank() ? parsed.plain : inlineImages(parsed.html, parsed.images);
             return new Mail(addresses(message.getFrom()), addresses(message.getReplyTo()),
                     addresses(message.getRecipients(Message.RecipientType.TO)),

@@ -68,6 +68,7 @@
     document.querySelectorAll(".mail-password-reset").forEach(button => button.addEventListener("click", async event => {
         event.preventDefault();
         const result = await Swal.fire({
+            target: button.closest("dialog") || document.body,
             title: "¿Restablecer contraseña?",
             text: "Se generará una contraseña temporal y el usuario deberá cambiarla al ingresar.",
             icon: "warning",
@@ -87,6 +88,7 @@
         if (!valid) return;
         const user = button.form.elements.user.value;
         const result = await Swal.fire({
+            target: button.closest("dialog") || document.body,
             title: `¿Retirar el buzón de ${user}?`,
             text: "Se bloqueará el acceso central y se trasladará el buzón a la cuenta de revisión. Se retirará la cuenta Linux; la identidad y su historial se conservan.",
             icon: "warning",
@@ -127,6 +129,7 @@
                     || form.dataset.replayConfirmed) return;
             event.preventDefault();
             const result = await Swal.fire({
+            target: form.closest("dialog") || document.body,
                 title: "¿Revisar mensajes existentes?",
                 text: "Se volverán a evaluar los mensajes que permanecen en Entrada y podrían moverse de carpeta.",
                 icon: "question",
@@ -144,6 +147,7 @@
     document.querySelectorAll(".mail-filter-delete").forEach(button => button.addEventListener("click", async event => {
         event.preventDefault();
         const result = await Swal.fire({
+            target: button.closest("dialog") || document.body,
             title: "¿Eliminar este filtro?",
             text: "Los mensajes que ya fueron movidos no cambiarán.",
             icon: "warning",
@@ -293,9 +297,9 @@
     const child = document.querySelector("#mail-folder-child");
     child?.addEventListener("click", async () => {
         const { value: name } = await Swal.fire({
-            title: "Nueva subcarpeta",
+            title: child.dataset.folder ? "Nueva subcarpeta" : document.querySelector('[data-do="newFolder"]').title,
             input: "text",
-            inputLabel: `Dentro de ${child.dataset.folder}`,
+            inputLabel: child.dataset.folder ? `Dentro de ${child.dataset.folder}` : "",
             showCancelButton: true,
             confirmButtonText: "Crear",
             cancelButtonText: "Cancelar"
@@ -833,7 +837,7 @@
     const main = document.getElementById('mail-content-area');
     if (main) main.tabIndex = -1;
     const list = document.getElementById('mail-list-panel');
-    if (list && !document.getElementById('mail-reader-panel')) {
+    if (list && !list.classList.contains("pool") && !document.getElementById('mail-reader-panel')) {
         const empty = document.createElement('section');
         empty.className = 'card mail-panel mail-reader-empty';
         const title = document.createElement('h2');

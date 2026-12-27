@@ -402,6 +402,50 @@ public final class AccessCodeSelfCheck {
                 MailServlet.applicationLabel("Gator Mail · Artemisa", "artemisa.soft-gator.local"));
         assert "Gator Mail".equals(
                 MailServlet.applicationLabel("Gator Mail", "unknown-container"));
+        Map<String, String> params = new java.util.HashMap<>();
+        var searchRequest = (jakarta.servlet.http.HttpServletRequest) java.lang.reflect.Proxy.newProxyInstance(
+                AccessCodeSelfCheck.class.getClassLoader(), new Class<?>[]{jakarta.servlet.http.HttpServletRequest.class},
+                (proxy, method, values) -> params.get(values[0]));
+        assert MailServlet.poolSearch(searchRequest) == null;
+        Map<String, String> byField = Map.of("matchFrom", "ana@", "matchTo", "luis@", "matchCc", "eva@",
+                "matchBcc", "archivo@", "matchSubject", "Pedido", "matchBody", "tarimas");
+        assert !MailServlet.needsImapSearch(searchRequest);
+        params.putAll(byField);
+        assert MailServlet.needsImapSearch(searchRequest);
+        params.remove("matchBody");
+        assert !MailServlet.needsImapSearch(searchRequest);
+        params.put("files", "1");
+        assert MailServlet.needsImapSearch(searchRequest);
+        params.remove("files");
+        params.put("matchBody", byField.get("matchBody"));
+        params.put("star", "1");
+        params.put("status", "unread");
+        params.put("since", "2026-12-01");
+        params.put("until", "2026-12-26");
+        var filtered = new jakarta.mail.internet.MimeMessage(jakarta.mail.Session.getInstance(new java.util.Properties()));
+        filtered.setFrom("ana@example.test");
+        filtered.setRecipients(jakarta.mail.Message.RecipientType.TO, "luis@example.test");
+        filtered.setRecipients(jakarta.mail.Message.RecipientType.CC, "eva@example.test");
+        filtered.setRecipients(jakarta.mail.Message.RecipientType.BCC, "archivo@example.test");
+        filtered.setSubject("Pedido 145");
+        filtered.setText("Confirmación de 3 tarimas");
+        filtered.setSentDate(java.util.Date.from(java.time.LocalDate.of(2026, 12, 26)
+                .atTime(23, 59).atZone(java.time.ZoneId.systemDefault()).toInstant()));
+        assert !MailServlet.poolSearch(searchRequest).match(filtered);
+        filtered.setFlag(jakarta.mail.Flags.Flag.FLAGGED, true);
+        assert MailServlet.poolSearch(searchRequest).match(filtered);
+        for (String field : byField.keySet()) {
+            params.put(field, field.equals("matchFrom") ? "luis@" : "ana@");
+            assert !MailServlet.poolSearch(searchRequest).match(filtered) : field;
+            params.put(field, byField.get(field));
+        }
+        filtered.setFlag(jakarta.mail.Flags.Flag.SEEN, true);
+        assert !MailServlet.poolSearch(searchRequest).match(filtered);
+        params.put("since", "2026-12-32");
+        try {
+            MailServlet.poolSearch(searchRequest);
+            throw new AssertionError("Invalid date accepted");
+        } catch (IllegalArgumentException expected) { }
         assert Arrays.equals(new long[]{1, 42}, MailServlet.uids(new String[]{"1", "42"}));
         assert "asunto urgente".equals(MailServlet.searchQuery("  asunto urgente  "));
         assert MailServlet.page(null) == 1;
@@ -428,13 +472,13 @@ public final class AccessCodeSelfCheck {
                 new ImapMailbox.FolderInfo("Sent", "Enviados", "", "Sent", 0, 0, 4),
                 new ImapMailbox.FolderInfo("INBOX.Spam", "Spam", "INBOX", "INBOX", 1, 0, 3),
                 new ImapMailbox.FolderInfo("Archive", "Archivo", "", "Archive", 0, 0, 50)), "Archive", 60);
-        assert "mail?folder=INBOX&page=1&size=60".equals(pagedFolders.get(0).get("href"));
+        assert "mail?folder=INBOX&page=1&size=60&action=refresh&nav=1".equals(pagedFolders.get(0).get("href"));
         assert "Entrada".equals(pagedFolders.get(0).get("label"));
         assert Boolean.TRUE.equals(pagedFolders.get(0).get("leaf"));
         assert "Enviados".equals(pagedFolders.get(1).get("label"));
         assert "Spam".equals(pagedFolders.get(2).get("label"));
         assert Boolean.TRUE.equals(pagedFolders.get(2).get("leaf"));
-        assert "mail?folder=Archive&page=1&size=60".equals(pagedFolders.get(3).get("href"));
+        assert "mail?folder=Archive&page=1&size=60&action=refresh&nav=1".equals(pagedFolders.get(3).get("href"));
         assert String.valueOf(MailServlet.folderGroups(List.of(
                 new ImapMailbox.FolderInfo("Trash", "Papelera", "", "Trash", 0, 0, 3)), "", 20)
                 .get(0).get("className")).contains("mail-folder-trash");
@@ -455,8 +499,8 @@ public final class AccessCodeSelfCheck {
         assert deepChildren.size() == 2;
         assert "Activos".equals(deepChildren.get(0).get("label"));
         assert String.valueOf(deepChildren.get(1).get("className")).contains("mail-folder-depth-3");
-        assert !MailServlet.cacheSessionKey("USER@EXAMPLE.COM", "INBOX")
-                .equals(MailServlet.cacheSessionKey("user@example.com", "Clientes.VIP"));
+        assert !MailServlet.folderMenus(List.of(), "INBOX", 20).isEmpty();
+        assert deepChildren.get(1).get("href").toString().endsWith("&action=refresh&nav=1");
         boolean rejectedUid = false;
         try { MailServlet.uids(new String[]{"0"}); }
         catch (IllegalArgumentException expected) { rejectedUid = true; }
@@ -655,7 +699,7 @@ public final class AccessCodeSelfCheck {
         model.put("emptyText", "No se encontraron mensajes.");
         model.put("page", 1);
         model.put("pageSize", 20);
-        model.put("pageSummary", "Página 1 de 1 · 1 mensajes");
+        model.put("pageSummary", "Por página · 1 mensajes");
         model.put("hasPrevious", false);
         model.put("hasNext", false);
         model.put("pageSizes", List.of(Map.of("label", 20, "href", "mail?size=20", "className", "active")));
@@ -665,12 +709,14 @@ public final class AccessCodeSelfCheck {
                 Map.entry("icon", "fa-envelope"), Map.entry("contactName", "Equipo"),
                 Map.entry("contactEmail", "equipo@example.com"))));
         model.put("eventsPagination", true);
+        MailServlet.workspace(model);
+        model.put("mailNavigation", true);
         try {
             String html = new GatorJsonView().renderResource("gator-mail/screens/mail.json", model);
             assert html.contains("Sesión cerrada");
-            assert html.contains("/gator-mail/css/gator-mail.css?v=57");
+            assert html.contains("/gator-mail/css/gator-mail.css?v=267ac1fb3ee5");
             assert html.contains("/elib/js/sweetalert2.all.min.js");
-            assert html.contains("/gator-mail/js/gator-mail.js?v=38");
+            assert html.contains("/gator-mail/js/gator-mail.js?v=d776fe7d80e8");
             assert html.contains("spinner-border");
             assert html.contains("mail-mobile-status");
             assert html.contains("name=\"format\" value=\"json\"");
@@ -679,7 +725,7 @@ public final class AccessCodeSelfCheck {
             assert html.contains("Elige cómo continuar");
             assert html.contains("Nueva subcarpeta");
             assert html.contains("href=\"/gator-mail/oauth/password\"");
-            assert html.contains("fontawesome-free-5.13.0-web/css/all.min.css");
+            assert html.contains("fontawesome-pro-7.1.0-web/css/all.min.css");
             assert html.contains("&lt;user@example.com&gt;");
             assert html.contains("pattern=\"[A-Za-z0-9]{8,12}\"");
             assert html.contains("maxlength=\"12\"");
@@ -761,8 +807,8 @@ public final class AccessCodeSelfCheck {
             assert html.contains("3 mensajes");
             assert html.contains(">Correo</span>");
             assert html.contains(">Carpetas personales</span>");
-            assert html.contains("class=\"mail-folder mail-folder-parent\" href=\"/gator-mail/mail\"");
-            assert html.contains("class=\"mail-folder active\"");
+            assert html.contains("href=\"/gator-mail/mail?folder=INBOX\"");
+            assert html.contains("class=\"mail-folder");
             assert html.contains(">Calendario</span>");
             assert html.contains(">Evento Uno</a>");
             assert html.contains("Próximos eventos");
@@ -814,7 +860,7 @@ public final class AccessCodeSelfCheck {
             assert html.contains("value=\"contactSave\"");
             assert html.contains("class=\"mail-admin-row mail-admin-contact mail-admin-new\" method=\"post\" action=\"/gator-mail/mail\"");
             assert html.contains("data-message-uid=\"1\"");
-            assert html.contains(">No leído</span>");
+            assert html.contains("mail-message-row is-unread");
             assert html.contains("class=\"d-none mail-swal mail-swal-success\"");
             assert html.contains("id=\"mail-select-all\"");
             assert html.contains("value=\"messageDelete\"");
@@ -825,13 +871,13 @@ public final class AccessCodeSelfCheck {
             assert html.contains("Spam global actualizado");
             assert html.contains("data-contact-email=\"equipo@example.com\"");
             assert html.contains("value=\"urgente\"");
-            assert html.contains("class=\"mail-action-bar\"");
-            assert html.contains("class=\"mail-action-pager\"");
-            assert html.contains("class=\"mail-action-buttons\"");
+            assert html.contains("class=\"pager\"");
+            assert html.contains("id=\"limit\"");
+            assert html.contains("class=\"bulk\"");
             assert html.contains("form=\"mail-bulk-form\"");
-            assert html.contains("Página 1 de 1");
+            assert html.contains("Por página");
             assert html.contains("gm-account-password");
-            assert html.contains("class=\"gm-search-clear\" type=\"button\" aria-label=\"Limpiar búsqueda\"");
+            assert html.contains("type=\"search\"");
             assert html.contains("Opciones de usuario");
             assert html.contains("Firma del usuario");
             assert html.contains("id=\"mail-signature-form\"");
@@ -841,7 +887,7 @@ public final class AccessCodeSelfCheck {
             assert html.contains("mail?action=signatureImage");
             assert html.contains("Solicitar clave por SMS al iniciar sesión");
             assert html.contains("value=\"optionsSave\"");
-            assert html.indexOf("title=\"Administrar contraseña\"") < html.indexOf("title=\"Redactar correo\"");
+            assert html.contains("title=\"Redactar correo\"");
             assert !html.contains("mail-layout");
             assert !html.contains("mail-main");
             assert html.contains("mail-theme-choice");
@@ -858,6 +904,16 @@ public final class AccessCodeSelfCheck {
             assert !html.contains("<script>alert('header')</script>");
             assert !html.contains("Private body");
             assert html.contains("id=\"mail-account-key\"");
+            assert html.contains("id=\"preferences\"");
+            assert html.contains("softgator-v04.png");
+            assert html.contains("mail-v04.css");
+            assert html.contains("mail-v04.js");
+            assert html.contains("mail-filtros-v05.css");
+            for (String field : byField.keySet()) assert html.contains("name=\"" + field + "\"");
+            assert html.contains("data-mode=\"c\"");
+            assert html.contains("id=\"v-filter\"");
+            assert html.contains("data-do=\"move\"");
+            assert html.contains("data-do=\"star\"");
             if (args.length == 1) writeUiFixtures(model, java.nio.file.Path.of(args[0]));
             model.put("eventFormView", false);
             model.put("eventReadOnlyView", true);
@@ -986,7 +1042,28 @@ public final class AccessCodeSelfCheck {
                 sample.put("filterRulesTabClass", "active");
                 filterFixture(sample, "rules", "", "1", "10");
             }
+            boolean authenticated = !List.of("challenge", "logout").contains(screen.getKey());
+            sample.put("mailContent", authenticated);
+            sample.put("loadDetails", "message".equals(screen.getKey()));
+            sample.put("contentClass", authenticated ? "mail-content" : "container py-4");
+            sample.put("layoutClass", authenticated ? "mail-workspace" : "container-fluid");
             sample.put("empty", false);
+            sample.put("userAdminNotice", false);
+            sample.put("passwordReset", false);
+            sample.put("signatureAvailable", false);
+            sample.put("signatureSaved", false);
+            sample.put("senderName", "Mariana López");
+            sample.put("senderAddress", "<mariana@example.com>");
+            sample.put("senderInitials", "ML");
+            sample.put("shortDate", "Hoy, 10:42");
+            sample.put("correspondentLabel", "Remitente");
+            sample.put("visibleRange", "1–20 de 43");
+            sample.put("pages", List.of(Map.of("page",1,"css","active","href","mail?page=1")));
+            sample.put("invitationAvailable",false);
+            sample.put("mailHtml", false);
+            sample.put("mailText", true);
+            sample.put("originalHtmlAvailable",false);
+            sample.put("configurationFiltersClass", "filters".equals(screen.getKey()) ? "active" : "");
             sample.put("sendNotice", false);
             sample.put("spamGlobalNotice", false);
             sample.put("filterNotice", false);
@@ -995,8 +1072,8 @@ public final class AccessCodeSelfCheck {
             sample.put("eventCompleted", false);
             sample.put("eventSyncFailed", false);
             sample.put("mailNavigationOnly", false);
-            sample.put("configurationOptionsClass", "");
-            sample.put("configurationUsersClass", "");
+            sample.put("configurationOptionsClass", "options".equals(screen.getKey()) ? "active" : "");
+            sample.put("configurationUsersClass", "users".equals(screen.getKey()) ? "active" : "");
             sample.put("calendarClass", "");
             sample.put("folderLabel", "Entrada");
             sample.put("subject", "Propuesta comercial · revisión final");
@@ -1010,7 +1087,7 @@ public final class AccessCodeSelfCheck {
                 new ImapMailbox.FolderInfo("Sent", "Enviados", "", "Sent", 0, 0, 0),
                 new ImapMailbox.FolderInfo("Drafts", "Borradores", "", "Drafts", 0, 1, 1),
                 new ImapMailbox.FolderInfo("Spam", "Spam", "", "Spam", 0, 0, 0),
-                new ImapMailbox.FolderInfo("Trash", "Papelera", "", "Trash", 0, 0, 0)), "", 60));
+                new ImapMailbox.FolderInfo("Trash", "Papelera", "", "Trash", 0, 0, 0)), "INBOX", 60));
             sample.put("accountName", "Alex Campos");
             sample.put("accountInitials", "AC");
             sample.put("dashboardDate", "Miércoles 9 de septiembre de 2026");
@@ -1051,6 +1128,19 @@ public final class AccessCodeSelfCheck {
                         Map.entry("stateClass", "is-read"), Map.entry("icon", "fa-envelope-open"),
                         Map.entry("contactEmail", "ana@cliente.test"), Map.entry("contactName", "Ana"))));
             }
+            if ("message".equals(screen.getKey()) || "inbox".equals(screen.getKey())) {
+                sample.put("body", "Hola, Alex.\n\nTe comparto la versión actualizada para nuestra reunión.");
+                List<Map<String, Object>> mailRows = new java.util.ArrayList<>();
+                for (int i = 1; i <= 20; i++) {
+                    mailRows.add(Map.ofEntries(Map.entry("uid", i), Map.entry("epoch", 1000 - i), Map.entry("folder", "INBOX"),
+                            Map.entry("href", "mail?folder=INBOX&uid=" + i), Map.entry("initials", "ML"),
+                            Map.entry("displayName", "Mariana López"), Map.entry("shortDate", "Hoy, 10:42"),
+                            Map.entry("contactName", "Mariana López"), Map.entry("subject", "Propuesta comercial " + i),
+                            Map.entry("stateClass", i == 1 ? "is-selected" : i < 6 ? "is-unread" : "is-read")));
+                }
+                sample.put("messages", mailRows);
+            }
+            MailServlet.workspace(sample);
             java.nio.file.Files.writeString(directory.resolve(screen.getKey() + ".html"),
                     new GatorJsonView().renderResource("gator-mail/screens/mail.json", sample));
             if ("filters".equals(screen.getKey())) {

@@ -11,290 +11,141 @@
           { "tag": "title", "text": "Gator Mail" },
           { "tag": "link", "attrs": { "rel": "icon", "href": "/eimg/softgator/favicon-softgator.png" } },
           { "tag": "link", "attrs": { "rel": "stylesheet", "href": "/elib/css2/bootstrap-5.3.0/bootstrap.min.css" } },
-          { "tag": "link", "attrs": { "rel": "stylesheet", "href": "/elib/css2/fontawesome-free-5.13.0-web/css/all.min.css" } },
+          { "tag": "link", "attrs": { "rel": "stylesheet", "href": "/elib/css2/fontawesome-pro-7.1.0-web/css/all.min.css" } },
           { "tag": "link", "attrs": { "rel": "stylesheet", "href": "/elib/css/colors.css" } },
           { "tag": "link", "attrs": { "rel": "stylesheet", "href": "/elib/css2/sweetalert2.min.css?v=11.23.0" } },
-          { "tag": "link", "attrs": { "rel": "stylesheet", "href": "${contextPath}/css/gator-mail.css?v=57" } },
+          { "tag": "link", "attrs": { "rel": "stylesheet", "href": "${contextPath}/css/gator-mail.css?v=267ac1fb3ee5" } },
           { "tag": "link", "attrs": { "rel": "stylesheet", "href": "${contextPath}/assets/gator-scanner-v01.css" } },
           { "tag": "script", "attrs": { "src": "${contextPath}/assets/gator-scanner-v01.js", "defer": "true" } },
           { "tag": "script", "attrs": { "src": "/elib/js/sweetalert2.all.min.js", "defer": "true" } },
-          { "tag": "script", "attrs": { "src": "${contextPath}/js/gator-mail.js?v=38", "defer": "true" } }
+          { "tag": "script", "attrs": { "src": "${contextPath}/js/gator-mail.js?v=d776fe7d80e8", "defer": "true" } },
+          { "tag": "link", "if":"mailContent", "attrs":{"rel":"stylesheet", "href":"${contextPath}/css/mail-v04.css?v=51dcfd2dcc9e"} },
+          { "tag": "link", "if":"mailboxView", "attrs":{"rel":"stylesheet", "href":"${contextPath}/css/mail-filtros-v05.css?v=9c5d0b7c6c09"} },
+          { "tag": "script", "if":"mailContent", "attrs":{"src":"${contextPath}/js/mail-v04.js?v=5e82d1311772", "defer":"true"} }
         ]
       },
       {
         "tag": "body",
-        "attrs": { "class": "mail-app" },
+        "attrs": { "class": "mail-app", "id": "gm04", "data-mark": "Marcar como leído", "data-error": "${ui.TheOperationCouldNotBeCompleted}", "data-no-hits": "${ui.NoMatches}", "data-archived": "${ui.Archived}", "data-starred": "${ui.Starred}", "data-spam": "${ui.JunkMail}", "data-delete": "${ui.DeleteRule}", "data-edit": "${ui.Edit}", "data-denied": "${ui.NoAccess}", "data-allowed": "${ui.HasAccess}", "data-paused": "${ui.Paused}", "data-active": "${ui.Active}" },
         "children": [
           { "tag": "input", "attrs": { "type": "hidden", "id": "mail-account-key", "value": "${mailbox}" } },
           { "tag": "script", "attrs": { "src": "${contextPath}/js/gator-mail-appearance.js?v=1" } },
           { "tag": "a", "attrs": { "class": "mail-skip", "href": "#mail-content-area" }, "text": "Saltar al contenido" },
-{
-  "tag": "header",
-  "attrs": {
-    "class": "mail-topbar"
-  },
-  "children": [
-    {
-      "tag": "button",
-      "if": "mailContent",
-      "attrs": {
-        "class": "gm-btn mail-navigation-toggle",
-        "id": "mail-navigation-toggle",
-        "type": "button",
-        "aria-controls": "mail-navigation",
-        "aria-expanded": "false",
-        "aria-label": "Abrir navegación"
-      },
-      "children": [{"tag": "span", "attrs": {"class": "gm-icon gm-icon-menu", "aria-hidden": "true"}}]
-    },
-    {
-      "tag": "div",
-      "if": "mailNavigationOnly",
-      "attrs": {
-        "class": "gm-top-brand"
-      },
-      "children": [
-        {
-          "tag": "a",
-          "attrs": {
-            "class": "gm-brand",
-            "href": "${contextPath}/mail"
-          },
-          "children": [
-            {
-              "tag": "span",
-              "attrs": {
-                "class": "gm-brandmark"
-              },
-              "children": [
-                {
-                  "tag": "span",
-                  "attrs": {
-                    "class": "gm-icon gm-icon-mail",
-                    "aria-hidden": "true"
-                  }
-                }
-              ]
-            },
-            {
-              "tag": "span",
-              "children": [
-                {
-                  "tag": "span",
-                  "text": "gator"
-                },
-                {
-                  "tag": "span",
-                  "attrs": {
-                    "class": "gm-brand-light"
-                  },
-                  "text": " mail"
-                },
-                {
-                  "tag": "small",
-                  "text": "ESPACIO DE TRABAJO"
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "tag": "form",
-      "attrs": {
-        "class": "gm-search",
-        "method": "get",
-        "action": "${contextPath}/mail",
-        "role": "search"
-      },
-      "children": [
-        {
-          "tag": "span",
-          "attrs": {
-            "class": "gm-icon gm-icon-search",
-            "aria-hidden": "true"
-          }
-        },
-        {
-          "tag": "input",
-          "attrs": {
-            "type": "hidden",
-            "name": "folder",
-            "value": "INBOX"
-          }
-        },
-        {
-          "tag": "input",
-          "attrs": {
-            "type": "search",
-            "name": "q",
-            "value": "${query}",
-            "maxlength": "100",
-            "placeholder": "Buscar en el correo…",
-            "aria-label": "Buscar mensajes"
-          }
-        },
-        {
-          "tag": "button",
-          "attrs": {"class": "gm-search-clear", "type": "button", "aria-label": "Limpiar búsqueda", "title": "Limpiar búsqueda"},
-          "children": [{"tag": "span", "attrs": {"class": "gm-icon gm-icon-close", "aria-hidden": "true"}}]
-        }
-      ]
-    },
-    {
-      "tag": "div",
-      "attrs": {
-        "class": "gm-row gm-top-controls"
-      },
-      "children": [
-        {"tag": "a", "attrs": {"class": "btn btn-outline-secondary btn-sm gm-account-exit", "href": "${contextPath}/oauth/logout"}, "children": [{"tag": "span", "attrs": {"class": "gm-icon gm-icon-logout", "aria-hidden": "true"}}, {"tag": "span", "text": "Cerrar sesión"}]},
-        { "tag": "div", "attrs": { "class": "gm-top-account" }, "children": [
-          { "tag": "span", "attrs": { "class": "gm-avatar gm-avatar-blue", "aria-hidden": "true" }, "text": "${accountInitials}" },
-          { "tag": "div", "attrs": { "class": "gm-account-details" }, "children": [
-            { "tag": "strong", "attrs": { "title": "${mailbox}" }, "text": "${accountName}" },
-            { "tag": "a", "attrs": { "class": "gm-account-password", "title": "Administrar contraseña", "href": "${accountHref}" }, "text": "Contraseña" }
-          ] }
-        ] }
-      ]
-    }
-  ]
-},
+          {"tag": "header", "if": "standaloneHeader", "attrs": {"class": "mail-topbar"}, "children": [
+            {"tag": "img", "attrs": {"src": "${contextPath}/css/softgator-v04.png", "alt": "Soft Gator", "width": "85"}},
+            {"tag": "strong", "text": "Gator Mail"},
+            {"tag": "a", "if": "challenge", "attrs": {"class": "btn btn-outline-secondary btn-sm gm-account-exit", "href": "${contextPath}/oauth/logout"}, "text": "${ui.SignOut}"}
+          ]},
+          {"tag": "header", "if": "mailContent", "attrs": {"class": "top"}, "children": [
+            {"tag": "a", "attrs": {"class": "brand", "href": "${contextPath}/mail?folder=INBOX"}, "children": [{"tag": "img", "attrs": {"src": "${contextPath}/css/softgator-v04.png", "alt": "Soft Gator"}}, {"tag": "span", "text": "Gator Mail"}]},
+            {"tag": "span", "attrs": {"class": "sep brandSep"}, "text": ""},
+            {"tag": "nav", "if": "mailNavigation", "attrs": {"aria-label": "Aplicaciones"}, "children": [
+              {"tag": "a", "attrs": {"class": "${navMail}", "title": "${ui.Mail}", "aria-label": "${ui.Mail}", "href": "${contextPath}/mail?folder=INBOX"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-mail", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Mail}"}]},
+              {"tag": "a", "attrs": {"class": "${navCalendar}", "title": "${ui.Calendar}", "aria-label": "${ui.Calendar}", "href": "${contextPath}/mail?action=calendar"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-calendar", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Calendar}"}]},
+              {"tag": "a", "attrs": {"class": "${navContacts}", "title": "${ui.Contacts}", "aria-label": "${ui.Contacts}", "href": "${contextPath}/mail?action=settings&section=contacts"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-users", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Contacts}"}]}
+            ]},
+            {"tag": "small", "if": "mailboxView", "attrs": {"class": "right modeLabel"}, "text": "${ui.Preview}"},
+            {"tag": "div", "if": "mailboxView", "attrs": {"class": "modes", "aria-label": "${ui.PreviewPosition}"}, "children": [
+              {"tag": "button", "attrs": {"title": "Vista previa · Oculta", "aria-label": "Vista previa · Oculta", "data-mode": "a", "data-do": "mode", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-table", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Hidden}"}]},
+              {"tag": "button", "attrs": {"title": "Vista previa · Lateral", "aria-label": "Vista previa · Lateral", "data-mode": "b", "data-do": "mode", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-lateral", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Side}"}]},
+              {"tag": "button", "attrs": {"title": "Vista previa · Inferior", "aria-label": "Vista previa · Inferior", "data-mode": "c", "data-do": "mode", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-lower", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Bottom}"}]}
+            ]},
+            {"tag": "div", "if": "controlView", "attrs": {"class": "line", "id": "controlBar"}, "children": [
+              {"tag": "strong", "text": "${ui.PreferencesAndControls}"},
+              {"tag": "a", "attrs": {"class": "outline v-return", "title": "${ui.BackToMail}", "aria-label": "${ui.BackToMail}", "href": "${contextPath}/mail?folder=INBOX"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-back", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.BackToMail}"}]}
+            ]},
+            {"tag": "span", "attrs": {"class": "sep profileSep"}, "text": ""},
+            {"tag": "div", "attrs": {"id": "prefs"}, "children": [
+              {"tag": "button", "attrs": {"class": "icon", "title": "${ui.PreferencesAndControls}", "aria-label": "${ui.PreferencesAndControls}", "popovertarget": "preferences", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-cog", "aria-hidden": "true"}}]}
+            ]},
+            {"tag": "button", "if": "mailNavigation", "attrs": {"class": "avatar", "type": "button", "title": "${mailbox}", "aria-label": "Cuenta", "popovertarget": "v-profile"}, "text": "${accountInitials}"},
+            {"tag": "div", "attrs": {"class": "v-pop", "id": "preferences", "popover": "auto", "aria-label": "${ui.PreferencesAndControls}"}, "children": [
+              {"tag": "h2", "text": "${ui.PreferencesAndControls}"},
+              {"tag": "a", "if": "configurationAvailable", "attrs": {"class": "folder ${configurationFiltersClass}", "href": "${contextPath}/mail?action=settings&section=filters"}, "children": [
+                {"tag": "span", "attrs": {"class": "v-icon vi-filter", "aria-hidden": "true"}},
+                {"tag": "span", "children": [{"tag": "span", "text": "${ui.MailFilters}"}, {"tag": "small", "text": "${ui.MailboxRulesAndActivity}"}]}
+              ]},
+              {"tag": "a", "if": "configurationAvailable", "attrs": {"class": "folder ${configurationOptionsClass}", "href": "${contextPath}/mail?action=settings&section=options"}, "children": [
+                {"tag": "span", "attrs": {"class": "v-icon vi-cog", "aria-hidden": "true"}},
+                {"tag": "span", "children": [{"tag": "span", "text": "${ui.Settings}"}, {"tag": "small", "text": "${ui.SignatureAppearanceAndSecurity}"}]}
+              ]},
+              {"tag": "a", "if": "configurationAdminAvailable", "attrs": {"class": "folder ${configurationUsersClass}", "href": "${contextPath}/mail?action=settings&section=users"}, "children": [
+                {"tag": "span", "attrs": {"class": "v-icon vi-shield", "aria-hidden": "true"}},
+                {"tag": "span", "children": [{"tag": "span", "text": "${ui.Administration}"}, {"tag": "small", "text": "${ui.UserDirectory}"}]}
+              ]}
+            ]},
+            {"tag": "div", "attrs": {"class": "v-pop", "id": "v-profile", "popover": "auto", "aria-label": "Cuenta"}, "children": [
+              {"tag": "strong", "text": "${accountName}"},
+              {"tag": "a", "attrs": {"class": "folder v-compact ${navCalendar}", "title": "${ui.Calendar}", "aria-label": "${ui.Calendar}", "href": "${contextPath}/mail?action=calendar"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-calendar", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Calendar}"}]},
+              {"tag": "a", "attrs": {"class": "folder v-compact ${navContacts}", "title": "${ui.Contacts}", "aria-label": "${ui.Contacts}", "href": "${contextPath}/mail?action=settings&section=contacts"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-users", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Contacts}"}]},
+
+              {"tag": "small", "text": "${mailbox}"},
+              {"tag": "a", "attrs": {"class": "folder", "title": "Resumen", "aria-label": "Resumen", "href": "${contextPath}/mail?action=dashboard"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-grid", "aria-hidden": "true"}}, {"tag": "span", "text": "Resumen"}]},
+              {"tag": "a", "attrs": {"class": "folder", "title": "${ui.PersonalFolders}", "aria-label": "${ui.PersonalFolders}", "href": "${contextPath}/mail?action=settings&section=folders"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-folder", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.PersonalFolders}"}]},
+              {"tag": "a", "attrs": {"class": "folder gm-account-password", "title": "Administrar contraseña", "aria-label": "Administrar contraseña", "href": "${accountHref}"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-shield", "aria-hidden": "true"}}, {"tag": "span", "text": "Administrar contraseña"}]},
+              {"tag": "a", "attrs": {"class": "folder", "title": "${ui.SignOut}", "aria-label": "${ui.SignOut}", "href": "${contextPath}/oauth/logout"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-logout", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.SignOut}"}]}
+            ]}
+          ]},
           {
             "tag": "div",
-            "attrs": { "class": "${layoutClass}" },
+            "attrs": { "class": "${layoutClass}", "id": "app" },
             "children": [
-              {
-                "tag": "nav",
-                "if": "mailContent",
-                "attrs": { "class": "mail-sidebar", "id": "mail-navigation", "aria-label": "Navegación principal" },
-                "children": [
-{"tag": "a", "attrs": {"class": "gm-brand", "href": "${contextPath}/mail"}, "children": [{"tag": "span", "attrs": {"class": "gm-brandmark"}, "children": [{"tag": "span", "attrs": {"class": "gm-icon gm-icon-mail", "aria-hidden": "true"}}]}, {"tag": "span", "children": [{"tag": "span", "text": "gator"}, {"tag": "span", "attrs": {"class": "gm-brand-light"}, "text": " mail"}, {"tag": "small", "text": "ESPACIO DE TRABAJO"}]}]},
-                  { "tag": "a", "attrs": { "class": "btn btn-primary mail-sidebar-compose", "title": "Redactar correo", "href": "${contextPath}/mail?action=compose" }, "children": [{"tag": "span", "attrs": {"class": "gm-icon gm-icon-edit", "aria-hidden": "true"}}, {"tag": "span", "text": "Redactar mensaje"}] },
-                  { "tag": "a", "attrs": { "class": "mail-folder", "href": "${contextPath}/mail" }, "children": [
-                    { "tag": "strong", "children": [{ "tag": "span", "attrs": { "class": "mail-folder-icon fas fa-th-large", "aria-hidden": "true" } }, { "tag": "span", "text": "Resumen" }] }
-                  ] },
+              {"tag": "aside", "if": "mailContent", "attrs": {"class": "v-side", "id": "mail-navigation"}, "children": [
+            {"tag": "button", "attrs": {"class": "icon side-close", "title": "Cerrar navegación", "aria-label": "Cerrar navegación", "data-do": "collapse", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-close", "aria-hidden": "true"}}]},
+            {"tag": "div", "if": "mailNavigation", "attrs": {"class": "v-folders"}, "children": [
+              {"tag": "a", "attrs": {"class": "primary", "title": "Redactar correo", "aria-label": "${ui.Compose}", "href": "${contextPath}/mail?action=compose"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-edit", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Compose}"}]},
+              {"tag": "div", "if": "mailFoldersMenu", "children": [
+                {"tag": "details", "each": "folderMenus", "as": "menu", "attrs": {"class": "mail-folder-group", "open": "${menu.open}"}, "children": [
+                  {"tag": "summary", "attrs": {"class": "mail-folder mail-folder-parent"}, "children": [{"tag": "strong", "children": [{"tag": "span", "attrs": {"class": "mail-folder-icon ${menu.icon}", "aria-hidden": "true"}}, {"tag": "span", "text": "${menu.label}"}]}]},
+                  {"tag": "div", "each": "menu.groups", "as": "group", "children": [
+                    {"tag": "details", "if": "group.hasChildren", "attrs": {"class": "mail-folder-group", "open": "${group.open}"}, "children": [
+                      {"tag": "summary", "attrs": {"class": "mail-folder mail-folder-parent ${group.className}", "draggable": "${group.draggable}", "data-folder": "${group.folder}", "data-csrf": "${csrf}"}, "children": [
+                        {"tag": "strong", "children": [{"tag": "span", "attrs": {"class": "mail-folder-icon ${group.icon}", "aria-hidden": "true"}}, {"tag": "span", "text": "${group.label}"}]},
+                        {"tag": "small", "if": "group.navCountAvailable", "attrs": {"title": "${group.count}"}, "text": "${group.navCount}"}
+                      ]},
+                      {"tag": "a", "each": "group.children", "as": "folder", "attrs": {"class": "mail-folder ${folder.className}", "href": "${folder.href}", "draggable": "${folder.draggable}", "data-folder": "${folder.folder}", "data-csrf": "${csrf}"}, "children": [
+                        {"tag": "strong", "children": [{"tag": "span", "attrs": {"class": "mail-folder-icon ${folder.icon}", "aria-hidden": "true"}}, {"tag": "span", "text": "${folder.label}"}]},
+                        {"tag": "small", "if": "folder.navCountAvailable", "attrs": {"title": "${folder.count}"}, "text": "${folder.navCount}"}
+                      ]}
+                    ]},
+                    {"tag": "a", "if": "group.leaf", "attrs": {"class": "mail-folder mail-folder-child ${group.className}", "href": "${group.href}", "draggable": "${group.draggable}", "data-folder": "${group.folder}", "data-csrf": "${csrf}"}, "children": [
+                      {"tag": "strong", "children": [{"tag": "span", "attrs": {"class": "mail-folder-icon ${group.icon}", "aria-hidden": "true"}}, {"tag": "span", "text": "${group.label}"}]},
+                      {"tag": "small", "if": "group.navCountAvailable", "attrs": {"title": "${group.count}"}, "text": "${group.navCount}"}
+                    ]}
+                  ]}
+                ]}
+              ]},
+              {"tag": "button", "attrs": {"class": "folder add", "title": "${ui.NewFolder}", "aria-label": "${ui.NewFolder}", "data-drop-root": "true", "data-do": "newFolder", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-plus", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.NewFolder}"}]}
+            ]},
+            {"tag": "div", "if": "controlView", "attrs": {"class": "v-control"}, "children": [
+              {"tag": "div", "attrs": {"class": "identity line"}, "children": [
+                {"tag": "span", "attrs": {"class": "avatar"}, "text": "${accountInitials}"},
+                {"tag": "div", "children": [{"tag": "strong", "text": "${accountName}"}, {"tag": "small", "text": "${mailbox}"}]}
+              ]},
+              {"tag": "a", "if": "configurationAvailable", "attrs": {"class": "folder ${configurationFiltersClass}", "href": "${contextPath}/mail?action=settings&section=filters"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-filter", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.MailFilters}"}]},
+              {"tag": "a", "if": "configurationAvailable", "attrs": {"class": "folder ${configurationOptionsClass}", "href": "${contextPath}/mail?action=settings&section=options"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-cog", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Settings}"}]},
+              {"tag": "a", "if": "configurationAdminAvailable", "attrs": {"class": "folder ${configurationUsersClass}", "href": "${contextPath}/mail?action=settings&section=users"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-shield", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Administration}"}]}
+            ]},
+            {"tag": "section", "if": "mailboxView", "attrs": {"class": "stats", "aria-label": "${ui.MailboxIndicators}"}, "children": [
+              {"tag": "a", "attrs": {"href": "${contextPath}/mail?folder=INBOX"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-inbox", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.InboxTotal}"}, {"tag": "strong", "text": "${mailTotal}"}]},
+              {"tag": "a", "attrs": {"href": "${contextPath}/mail?folder=INBOX&status=unread","data-stat":"unread"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-mail", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Unread}"}, {"tag": "strong", "text": "${mailUnread}"}]},
+              {"tag": "a", "attrs": {"href": "${contextPath}/mail?folder=INBOX&status=read"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-open", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Read}"}, {"tag": "strong", "text": "${mailRead}"}]},
+              {"tag": "a", "attrs": {"href": "${contextPath}/mail?action=calendar"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-calendar", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.UpcomingEvents}"}, {"tag": "strong", "text": "${eventsCount}"}]}
+            ]}
+          ]},
+          {"tag": "div", "attrs": {"class": "mail-folder-menu", "id": "mail-folder-menu", "data-csrf": "${csrf}", "role": "menu"}, "children": [
+            {"tag": "button", "attrs": {"class": "mail-folder-menu-item", "id": "mail-folder-child", "type": "button", "role": "menuitem"}, "children": [{"tag": "span", "attrs": {"class": "fas fa-folder-plus", "aria-hidden": "true"}}, {"tag": "span", "text": "Nueva subcarpeta"}]},
+            {"tag": "button", "attrs": {"class": "mail-folder-menu-item", "id": "mail-folder-rename", "type": "button", "role": "menuitem"}, "children": [{"tag": "span", "attrs": {"class": "fas fa-pen", "aria-hidden": "true"}}, {"tag": "span", "text": "Renombrar"}]},
+            {"tag": "button", "attrs": {"class": "mail-folder-menu-item mail-folder-menu-danger", "id": "mail-folder-delete", "type": "button", "role": "menuitem"}, "children": [{"tag": "span", "attrs": {"class": "fas fa-trash-alt", "aria-hidden": "true"}}, {"tag": "span", "text": "Eliminar"}]},
+            {"tag": "button", "attrs": {"class": "mail-folder-menu-item mail-folder-menu-danger", "id": "mail-folder-empty-trash", "type": "button", "role": "menuitem"}, "children": [{"tag": "span", "attrs": {"class": "fas fa-trash-can-arrow-up", "aria-hidden": "true"}}, {"tag": "span", "text": "Vaciar Papelera"}]}
+          ]},
+          {"tag": "div", "attrs": {"class": "mail-folder-menu", "id": "mail-contact-menu", "data-csrf": "${csrf}", "role": "menu"}, "children": [
+            {"tag": "button", "attrs": {"class": "mail-folder-menu-item", "id": "mail-contact-create", "type": "button", "role": "menuitem"}, "children": [{"tag": "span", "attrs": {"class": "fas fa-user-plus", "aria-hidden": "true"}}, {"tag": "span", "text": "Agregar a contactos"}]},
+            {"tag": "button", "if": "configurationAdminAvailable", "attrs": {"class": "mail-folder-menu-item mail-folder-menu-danger", "id": "mail-spam-address", "type": "button", "role": "menuitem"}, "children": [{"tag": "span", "attrs": {"class": "fas fa-ban", "aria-hidden": "true"}}, {"tag": "span", "text": "Spam global: dirección"}]},
+            {"tag": "button", "if": "configurationAdminAvailable", "attrs": {"class": "mail-folder-menu-item mail-folder-menu-danger", "id": "mail-spam-domain", "type": "button", "role": "menuitem"}, "children": [{"tag": "span", "attrs": {"class": "fas fa-ban", "aria-hidden": "true"}}, {"tag": "span", "text": "Spam global: dominio"}]}
+          ]},
+          {"tag": "span", "if": "spamGlobalNotice", "attrs": {"class": "d-none mail-swal mail-swal-success", "title": "Spam global actualizado"}, "text": "${spamGlobalMessage}"},
 
-                  { "tag": "button", "attrs": {"id": "mail-navigation-close", "class": "gm-navigation-close", "type": "button", "aria-label": "Cerrar navegación"}, "children": [{"tag": "span", "attrs": {"class": "gm-icon gm-icon-close", "aria-hidden": "true"}}] },
-                  { "tag": "h2", "attrs": { "class": "mail-sidebar-title", "data-drop-root": "true" }, "text": "Mis carpetas" },
-                  { "tag": "a", "if": "mailNavigationOnly", "attrs": { "class": "mail-folder mail-folder-parent", "href": "${contextPath}/mail" }, "children": [
-                    { "tag": "strong", "children": [
-                      { "tag": "span", "attrs": { "class": "mail-folder-icon fas fa-envelope", "aria-hidden": "true" } },
-                      { "tag": "span", "text": "Correo" }
-                    ] }
-                  ] },
-                  { "tag": "div", "if": "mailFoldersMenu", "children": [
-                  { "tag": "details", "each": "folderMenus", "as": "menu", "attrs": { "class": "mail-folder-group", "open": "${menu.open}" }, "children": [
-                    { "tag": "summary", "attrs": { "class": "mail-folder mail-folder-parent" }, "children": [
-                      { "tag": "strong", "children": [
-                        { "tag": "span", "attrs": { "class": "mail-folder-icon ${menu.icon}", "aria-hidden": "true" } },
-                        { "tag": "span", "text": "${menu.label}" }
-                      ] }
-                    ] },
-                    { "tag": "div", "each": "menu.groups", "as": "group", "children": [
-                    { "tag": "details", "if": "group.hasChildren", "attrs": { "class": "mail-folder-group", "open": "${group.open}" }, "children": [
-                      { "tag": "summary", "attrs": { "class": "mail-folder mail-folder-parent ${group.className}", "draggable": "${group.draggable}", "data-folder": "${group.folder}", "data-csrf": "${csrf}" }, "children": [
-                        { "tag": "strong", "children": [
-                          { "tag": "span", "attrs": { "class": "mail-folder-icon ${group.icon}", "aria-hidden": "true" } },
-                          { "tag": "span", "text": "${group.label}" }
-                        ] },
-                        { "tag": "small", "if": "group.navCountAvailable", "attrs": {"title": "${group.count}"}, "text": "${group.navCount}" }
-                      ] },
-                      { "tag": "a", "each": "group.children", "as": "folder", "attrs": { "class": "mail-folder ${folder.className}", "href": "${folder.href}", "draggable": "${folder.draggable}", "data-folder": "${folder.folder}", "data-csrf": "${csrf}" }, "children": [
-                        { "tag": "strong", "children": [
-                          { "tag": "span", "attrs": { "class": "mail-folder-icon ${folder.icon}", "aria-hidden": "true" } },
-                          { "tag": "span", "text": "${folder.label}" }
-                        ] },
-                        { "tag": "small", "if": "folder.navCountAvailable", "attrs": {"title": "${folder.count}"}, "text": "${folder.navCount}" }
-                      ] }
-                    ] },
-                    { "tag": "a", "if": "group.leaf", "attrs": { "class": "mail-folder mail-folder-child ${group.className}", "href": "${group.href}", "draggable": "${group.draggable}", "data-folder": "${group.folder}", "data-csrf": "${csrf}" }, "children": [
-                      { "tag": "strong", "children": [
-                        { "tag": "span", "attrs": { "class": "mail-folder-icon ${group.icon}", "aria-hidden": "true" } },
-                        { "tag": "span", "text": "${group.label}" }
-                      ] },
-                      { "tag": "small", "if": "group.navCountAvailable", "attrs": {"title": "${group.count}"}, "text": "${group.navCount}" }
-                    ] }
-                    ] }
-                  ] }
-                  ] },
-                  {"tag": "p", "attrs": {"class": "mail-sidebar-kicker"}, "text": "Organización"},
-                  { "tag": "a", "attrs": { "class": "mail-folder ${calendarClass}", "href": "${contextPath}/mail?action=calendar" }, "children": [
-                    { "tag": "strong", "children": [
-                      { "tag": "span", "attrs": { "class": "mail-folder-icon fas fa-calendar-alt", "aria-hidden": "true" } },
-                      { "tag": "span", "text": "Calendario" }
-                    ] }
-                  ] },
-
-                  {"tag": "a", "attrs": {"class": "mail-folder ${configurationContactsClass}", "href": "${contextPath}/mail?action=settings&section=contacts"}, "children": [{"tag": "strong", "children": [{"tag": "span", "attrs": {"class": "mail-folder-icon fas fa-address-book", "aria-hidden": "true"}}, {"tag": "span", "text": "Contactos"}]}], "if": "configurationAvailable"},
-                  {"tag": "a", "attrs": {"class": "mail-folder ${configurationFoldersClass}", "data-drop-root": "true", "href": "${contextPath}/mail?action=settings&section=folders"}, "children": [{"tag": "strong", "children": [{"tag": "span", "attrs": {"class": "mail-folder-icon fas fa-folder-open", "aria-hidden": "true"}}, {"tag": "span", "text": "Mis carpetas"}]}], "if": "configurationAvailable"},
-                  {"tag": "p", "attrs": {"class": "mail-sidebar-kicker"}, "text": "Preferencias y control"},
-                  {"tag": "a", "attrs": {"class": "mail-folder ${configurationFiltersClass}", "href": "${contextPath}/mail?action=settings&section=filters"}, "children": [{"tag": "strong", "children": [{"tag": "span", "attrs": {"class": "mail-folder-icon fas fa-filter", "aria-hidden": "true"}}, {"tag": "span", "text": "Filtros de correo"}]}], "if": "configurationAvailable"},
-                  {"tag": "a", "attrs": {"class": "mail-folder ${configurationOptionsClass}", "href": "${contextPath}/mail?action=settings&section=options"}, "children": [{"tag": "strong", "children": [{"tag": "span", "attrs": {"class": "mail-folder-icon fas fa-user-cog", "aria-hidden": "true"}}, {"tag": "span", "text": "Configuración"}]}], "if": "configurationAvailable"},
-                  {"tag": "a", "if": "configurationAdminAvailable", "attrs": {"class": "mail-folder ${configurationUsersClass}", "href": "${contextPath}/mail?action=settings&section=users"}, "children": [{"tag": "strong", "children": [{"tag": "span", "attrs": {"class": "mail-folder-icon gm-icon-shield", "aria-hidden": "true"}}, {"tag": "span", "text": "Administración"}]}]},
-                  { "tag": "div", "attrs": { "class": "mail-folder-menu", "id": "mail-folder-menu", "data-csrf": "${csrf}", "role": "menu" }, "children": [
-                    { "tag": "button", "attrs": { "class": "mail-folder-menu-item", "id": "mail-folder-child", "type": "button", "role": "menuitem" }, "children": [
-                      { "tag": "span", "attrs": { "class": "fas fa-folder-plus", "aria-hidden": "true" } }, { "tag": "span", "text": "Nueva subcarpeta" }
-                    ] },
-                    { "tag": "button", "attrs": { "class": "mail-folder-menu-item", "id": "mail-folder-rename", "type": "button", "role": "menuitem" }, "children": [
-                      { "tag": "span", "attrs": { "class": "fas fa-pen", "aria-hidden": "true" } }, { "tag": "span", "text": "Renombrar" }
-                    ] },
-                    { "tag": "button", "attrs": { "class": "mail-folder-menu-item mail-folder-menu-danger", "id": "mail-folder-delete", "type": "button", "role": "menuitem" }, "children": [
-                      { "tag": "span", "attrs": { "class": "fas fa-trash-alt", "aria-hidden": "true" } }, { "tag": "span", "text": "Eliminar" }
-                    ] },
-                    { "tag": "button", "attrs": { "class": "mail-folder-menu-item mail-folder-menu-danger", "id": "mail-folder-empty-trash", "type": "button", "role": "menuitem" }, "children": [
-                      { "tag": "span", "attrs": { "class": "fas fa-trash-can-arrow-up", "aria-hidden": "true" } }, { "tag": "span", "text": "Vaciar Papelera" }
-                    ] }
-                  ] },
-                  { "tag": "div", "attrs": { "class": "mail-folder-menu", "id": "mail-contact-menu", "data-csrf": "${csrf}", "role": "menu" }, "children": [
-                    { "tag": "button", "attrs": { "class": "mail-folder-menu-item", "id": "mail-contact-create", "type": "button", "role": "menuitem" }, "children": [
-                      { "tag": "span", "attrs": { "class": "fas fa-user-plus", "aria-hidden": "true" } }, { "tag": "span", "text": "Agregar a contactos" }
-                    ] },
-                    { "tag": "button", "if": "configurationAdminAvailable", "attrs": { "class": "mail-folder-menu-item mail-folder-menu-danger", "id": "mail-spam-address", "type": "button", "role": "menuitem" }, "children": [
-                      { "tag": "span", "attrs": { "class": "fas fa-ban", "aria-hidden": "true" } }, { "tag": "span", "text": "Spam global: dirección" }
-                    ] },
-                    { "tag": "button", "if": "configurationAdminAvailable", "attrs": { "class": "mail-folder-menu-item mail-folder-menu-danger", "id": "mail-spam-domain", "type": "button", "role": "menuitem" }, "children": [
-                      { "tag": "span", "attrs": { "class": "fas fa-ban", "aria-hidden": "true" } }, { "tag": "span", "text": "Spam global: dominio" }
-                    ] }
-                  ] },
-                  { "tag": "span", "if": "spamGlobalNotice", "attrs": { "class": "d-none mail-swal mail-swal-success", "title": "Spam global actualizado" }, "text": "${spamGlobalMessage}" },
-{"tag": "div", "attrs": {"class": "gm-sidebar-account"}, "children": [{
-          "tag": "label",
-          "attrs": {
-            "class": "mail-theme-picker"
-          },
-          "children": [
-            {
-              "tag": "span",
-              "text": "Apariencia"
-            },
-            {
-              "tag": "select",
-              "attrs": {
-                "class": "form-select form-select-sm mail-theme-choice",
-                "aria-label": "Apariencia"
-              },
-              "children": [
-                {
-                  "tag": "option",
-                  "attrs": {
-                    "value": "blue"
-                  },
-                  "text": "Azul corporativo"
-                },
-                {
-                  "tag": "option",
-                  "attrs": {
-                    "value": "green"
-                  },
-                  "text": "Verde"
-                }
-              ]
-            }
-          ]
-        }]}
-                ]
-              },
               {
                 "tag": "main",
                 "attrs": { "class": "${contentClass}", "id": "mail-content-area" },
@@ -405,7 +256,7 @@
               "children": [
                 {
                   "tag": "small",
-                  "text": "Sin leer"
+                  "text": "${ui.Unread}"
                 },
                 {
                   "tag": "span",
@@ -448,7 +299,7 @@
               "children": [
                 {
                   "tag": "small",
-                  "text": "Leídos"
+                  "text": "${ui.Read}"
                 },
                 {
                   "tag": "span",
@@ -491,7 +342,7 @@
               "children": [
                 {
                   "tag": "small",
-                  "text": "Próximos eventos"
+                  "text": "${ui.UpcomingEvents}"
                 },
                 {
                   "tag": "span",
@@ -548,7 +399,7 @@
                   "children": [
                     {
                       "tag": "h2",
-                      "text": "Próximos eventos"
+                      "text": "${ui.UpcomingEvents}"
                     },
                     {
                       "tag": "a",
@@ -1061,10 +912,10 @@
                     "children": [
                       { "tag": "header", "attrs": { "class": "card-header mail-panel-header" }, "children": [
                         { "tag": "div", "children": [
-                          { "tag": "small", "attrs": { "class": "mail-eyebrow" }, "text": "Configuración" },
+                          { "tag": "small", "attrs": { "class": "mail-eyebrow" }, "text": "${ui.Settings}" },
                           { "tag": "h1", "attrs": { "class": "mail-panel-title" }, "text": "Carpetas" }
                         ] },
-                        { "tag": "a", "attrs": { "class": "btn btn-outline-secondary btn-sm", "href": "${contextPath}/mail" }, "text": "Volver al correo" }
+                        { "tag": "a", "attrs": { "class": "btn btn-outline-secondary btn-sm", "href": "${contextPath}/mail" }, "text": "${ui.BackToMail}" }
                       ] },
                       { "tag": "form", "attrs": { "class": "mail-folder-admin-new", "method": "post", "action": "${contextPath}/mail" }, "children": [
                         { "tag": "input", "attrs": { "type": "hidden", "name": "csrf", "value": "${csrf}" } },
@@ -1094,258 +945,232 @@
                       ] }
                     ]
                   },
-                  {"tag": "section", "if": "configurationFiltersView", "attrs": {"class": "card mail-panel"}, "children": [
-                    {"tag": "header", "attrs": {"class": "card-header mail-panel-header"}, "children": [
-                      {"tag": "div", "children": [
-                        {"tag": "small", "attrs": {"class": "mail-eyebrow"}, "text": "Configuración"},
-                        {"tag": "h1", "attrs": {"class": "mail-panel-title"}, "text": "Filtros de correo"}
-                      ] },
-                      {"tag": "a", "attrs": {"class": "btn btn-outline-secondary btn-sm", "href": "${contextPath}/mail"}, "text": "Volver al correo"}
-                    ] },
-                    {"tag": "div", "attrs": {"class": "mail-filter-status"}, "children": [
-                      {"tag": "span", "attrs": {"class": "mail-admin-status"}, "text": "${filterStatus}"},
-                      {"tag": "span", "text": "Última revisión: ${filterHeartbeat}"},
-                      {"tag": "strong", "if": "filterErrorAvailable", "attrs": {"class": "text-danger"}, "text": "${filterError}"},
-                      {"tag": "form", "if": "filterRulesAvailable", "attrs": {"class": "mail-filter-apply-form", "method": "post", "action": "${contextPath}/mail"}, "children": [
+                  {"tag": "section", "attrs": {"class": "v-pane"}, "if": "configurationFiltersView", "children": [
+                  {"tag": "div", "attrs": {"class": "line deskHead"}, "children": [
+                    {"tag": "h1", "text": "${ui.MailFilters}"},
+                    {"tag": "button", "attrs": {"class": "primary right", "title": "${ui.CreateFilter}", "aria-label": "${ui.CreateFilter}", "data-target": "mail-new-filter-form", "data-do": "createRecord", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-plus", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.CreateFilter}"}]},
+                    {"tag": "button", "attrs": {"class": "icon", "title": "${ui.FilterServiceActivity}", "aria-label": "${ui.FilterServiceActivity}", "popovertarget": "v-status", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-clock", "aria-hidden": "true"}}]}
+                  ]},
+                  {"tag": "div", "attrs": {"class": "mail-filter-status v-pop", "popover": "auto", "id": "v-status"}, "children": [
+                    {"tag": "span", "attrs": {"class": "mail-admin-status"}, "text": "${filterStatus}"},
+                    {"tag": "span", "text": "Última revisión: ${filterHeartbeat}"},
+                    {"tag": "strong", "if": "filterErrorAvailable", "attrs": {"class": "text-danger"}, "text": "${filterError}"},
+                    {"tag": "form", "if": "filterRulesAvailable", "attrs": {"class": "mail-filter-apply-form", "method": "post", "action": "${contextPath}/mail"}, "children": [
+                      {"tag": "input", "attrs": {"type": "hidden", "name": "csrf", "value": "${csrf}"}},
+                      {"tag": "button", "attrs": {"class": "btn btn-outline-primary btn-sm mail-filter-apply", "type": "submit", "name": "action", "value": "filterApply"}, "children": [{"tag": "span", "attrs": {"class": "fas fa-play", "aria-hidden": "true"}}, {"tag": "span", "text": "Aplicar ahora a Entrada"}]}
+                    ]}
+                  ]},
+                  {"tag": "span", "if": "filterNotice", "attrs": {"class": "d-none mail-swal mail-swal-success", "title": "Filtros actualizados"}, "text": "${filterNoticeMessage}"},
+                  {"tag": "details", "if": "filterDestinationAvailable", "attrs": {"class": "mail-filter-create", "id": "mail-new-filter", "open": "${filterPreset}", "hidden": "hidden"}, "children": [
+                    {"tag": "summary", "text": "${ui.CreateFilter}"},
+                    {"tag": "form", "if": "filterDestinationAvailable", "attrs": {"class": "mail-filter-form mail-filter-rule-form mail-admin-new", "method": "post", "action": "${contextPath}/mail", "id": "mail-new-filter-form"}, "children": [
+                      {"tag": "input", "attrs": {"type": "hidden", "name": "csrf", "value": "${csrf}"}},
+                      {"tag": "input", "attrs": {"type": "hidden", "name": "id", "value": ""}},
+                      {"tag": "p", "if": "filterPreset", "attrs": {"class": "mail-filter-preset"}, "children": [
+                        {"tag": "span", "attrs": {"class": "fas fa-envelope", "aria-hidden": "true"}},
+                        {"tag": "span", "text": "Filtro preparado desde el mensaje. Sólo elige la carpeta destino y guarda."}
+                      ]},
+                      {"tag": "label", "children": [
+                        {"tag": "small", "text": "Nombre de la regla"},
+                        {"tag": "input", "attrs": {"class": "form-control", "name": "name", "value": "${filterNewName}", "maxlength": "100", "required": "true", "placeholder": "Facturas de proveedores"}}
+                      ]},
+                      {"tag": "label", "children": [
+                        {"tag": "small", "text": "Orden"},
+                        {"tag": "input", "attrs": {"class": "form-control", "name": "priority", "type": "number", "value": "100", "min": "1", "max": "9999", "required": "true"}}
+                      ]},
+                      {"tag": "label", "children": [
+                        {"tag": "small", "text": "Buscar en"},
+                        {"tag": "select", "attrs": {"class": "form-select", "name": "field"}, "children": [{"tag": "option", "each": "filterFields", "as": "choice", "attrs": {"value": "${choice.value}", "selected": "${choice.selected}"}, "text": "${choice.label}"}]}
+                      ]},
+                      {"tag": "label", "children": [
+                        {"tag": "small", "text": "Condición"},
+                        {"tag": "select", "attrs": {"class": "form-select", "name": "operator"}, "children": [{"tag": "option", "each": "filterOperators", "as": "choice", "attrs": {"value": "${choice.value}", "selected": "${choice.selected}"}, "text": "${choice.label}"}]}
+                      ]},
+                      {"tag": "label", "attrs": {"class": "mail-filter-header"}, "children": [
+                        {"tag": "small", "text": "Encabezado"},
+                        {"tag": "select", "attrs": {"class": "form-select", "name": "header"}, "children": [{"tag": "option", "each": "filterHeaders", "as": "choice", "attrs": {"value": "${choice.value}", "selected": "${choice.selected}"}, "text": "${choice.label}"}]}
+                      ]},
+                      {"tag": "label", "children": [
+                        {"tag": "small", "text": "Valor a comparar"},
+                        {"tag": "input", "attrs": {"class": "form-control mail-filter-value", "name": "value", "value": "${filterNewValue}", "maxlength": "500", "required": "true", "placeholder": "facturas@proveedor.com"}}
+                      ]},
+                      {"tag": "label", "children": [
+                        {"tag": "small", "text": "Mover a"},
+                        {"tag": "select", "attrs": {"class": "form-select", "name": "destination"}, "children": [{"tag": "option", "each": "filterDestinations", "as": "folder", "attrs": {"value": "${folder.value}"}, "text": "${folder.label}"}]}
+                      ]},
+                      {"tag": "label", "attrs": {"class": "mail-filter-enabled"}, "children": [{"tag": "input", "attrs": {"name": "enabled", "type": "checkbox", "checked": "true"}}, {"tag": "span", "text": "Activo"}]},
+                      {"tag": "label", "attrs": {"class": "mail-filter-enabled mail-filter-existing"}, "children": [{"tag": "input", "attrs": {"name": "applyExisting", "type": "checkbox"}}, {"tag": "span", "text": "Aplicar también a mensajes que ya están en Entrada"}]},
+                      {"tag": "button", "attrs": {"class": "btn btn-primary", "type": "submit", "name": "action", "value": "filterSave"}, "children": [{"tag": "span", "attrs": {"class": "fas fa-filter", "aria-hidden": "true"}}, {"tag": "span", "text": "Agregar filtro"}]}
+                    ]}
+                  ]},
+                  {"tag": "nav", "attrs": {"class": "mail-filter-tabs", "aria-label": "Apartados de filtros"}, "children": [
+                    {"tag": "a", "attrs": {"class": "${filterRulesTabClass}", "href": "mail?action=settings&section=filters"}, "text": "Mis filtros"},
+                    {"tag": "a", "if": "configurationAdminAvailable", "attrs": {"class": "${filterSpamTabClass}", "href": "mail?action=settings&section=filters&filterTab=spam"}, "text": "Spam global"},
+                    {"tag": "a", "attrs": {"class": "${filterActivityTabClass}", "href": "mail?action=settings&section=filters&filterTab=activity"}, "text": "Actividad reciente"}
+                  ]},
+                  {"tag": "section", "if": "filterRulesView", "children": [
+                    {"tag": "h2", "attrs": {"class": "mail-filter-audit-title", "hidden": "hidden"}, "text": "Mis filtros"},
+                    {"tag": "p", "if": "filterDestinationAvailable", "attrs": {"class": "mail-filter-note", "hidden": "hidden"}, "text": "La regla con el número de orden más bajo se evalúa primero. Al encontrar una coincidencia, el mensaje se mueve y las demás reglas ya no se ejecutan."},
+                    {"tag": "form", "attrs": {"class": "mail-filter-search tools", "method": "get", "action": "${contextPath}/mail"}, "children": [
+                      {"tag": "input", "attrs": {"type": "hidden", "name": "action", "value": "settings"}},
+                      {"tag": "input", "attrs": {"type": "hidden", "name": "section", "value": "filters"}},
+                      {"tag": "input", "attrs": {"type": "hidden", "name": "filterTab", "value": "${filterTab}"}},
+                      {"tag": "label", "attrs": {"class": "search"}, "children": [
+                        {"tag": "span", "attrs": {"class": "v-icon vi-search", "aria-hidden": "true"}},
+                        {"tag": "input", "attrs": {"class": "form-control", "type": "search", "name": "listQuery", "value": "${filterListQuery}", "maxlength": "100", "placeholder": "${ui.SearchMyFilters}"}}
+                      ]},
+                      {"tag": "label", "children": [
+                        {"tag": "span", "text": "Por página"},
+                        {"tag": "select", "attrs": {"class": "form-select", "name": "listSize"}, "children": [{"tag": "option", "attrs": {"value": "${choice.value}", "selected": "${choice.selected}"}, "text": "${choice.label}", "each": "filterListSizes", "as": "choice"}]}
+                      ]},
+                      {"tag": "button", "attrs": {"class": "outline show", "title": "${ui.Show}", "aria-label": "${ui.Show}", "type": "submit"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-refresh", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Show}"}]},
+                      {"tag": "a", "attrs": {"class": "btn btn-outline-secondary", "href": "mail?action=settings&section=filters&filterTab=${filterTab}"}, "text": "Limpiar"}
+                    ]},
+                    {"tag": "p", "if": "filterRulesEmpty", "attrs": {"class": "mail-empty text-muted"}, "text": "No hay filtros. El primer filtro comenzará a observar sólo los mensajes nuevos."},
+                    {"tag": "div", "attrs": {"class": "records", "id": "v-rules"}, "children": [
+                      {"tag": "table", "children": [
+                        {"tag": "thead", "children": [
+                          {"tag": "tr", "children": [
+                            {"tag": "th", "attrs": {"scope": "col"}, "text": "Orden"},
+                            {"tag": "th", "attrs": {"scope": "col"}, "text": "Regla"},
+                            {"tag": "th", "attrs": {"scope": "col"}, "text": "Condición"},
+                            {"tag": "th", "attrs": {"scope": "col"}, "text": "Mover a"},
+                            {"tag": "th", "attrs": {"scope": "col"}, "text": "Estado"},
+                            {"tag": "th", "attrs": {"scope": "col"}, "text": "Acciones"}
+                          ]}
+                        ]},
+                        {"tag": "tbody"}
+                      ]}
+                    ]},
+                    {"tag": "div", "attrs": {"class": "mail-admin-list"}, "children": [
+                      {"tag": "form", "each": "filterRules", "as": "rule", "attrs": {"class": "mail-filter-form mail-filter-rule-form", "method": "post", "action": "${contextPath}/mail"}, "children": [
                         {"tag": "input", "attrs": {"type": "hidden", "name": "csrf", "value": "${csrf}"}},
-                        {"tag": "button", "attrs": {"class": "btn btn-outline-primary btn-sm mail-filter-apply", "type": "submit", "name": "action", "value": "filterApply"}, "children": [
-                          {"tag": "span", "attrs": {"class": "fas fa-play", "aria-hidden": "true"}},
-                          {"tag": "span", "text": "Aplicar ahora a Entrada"}
-                        ] }
-                      ] }
-                    ] },
-                    {"tag": "span", "if": "filterNotice", "attrs": {"class": "d-none mail-swal mail-swal-success", "title": "Filtros actualizados"}, "text": "${filterNoticeMessage}"},
-                    {"tag": "details", "if": "filterDestinationAvailable", "attrs": {"class": "mail-filter-create", "id": "mail-new-filter", "open": "${filterPreset}"}, "children": [
-                      {"tag": "summary", "text": "Nuevo filtro"},
-                      {"tag": "form", "if": "filterDestinationAvailable", "attrs": {"class": "mail-filter-form mail-filter-rule-form mail-admin-new", "method": "post", "action": "${contextPath}/mail", "id": "mail-new-filter-form"}, "children": [
-                        {"tag": "input", "attrs": {"type": "hidden", "name": "csrf", "value": "${csrf}"}},
-                        {"tag": "input", "attrs": {"type": "hidden", "name": "id", "value": ""}},
-                        {"tag": "p", "if": "filterPreset", "attrs": {"class": "mail-filter-preset"}, "children": [
-                          {"tag": "span", "attrs": {"class": "fas fa-envelope", "aria-hidden": "true"}},
-                          {"tag": "span", "text": "Filtro preparado desde el mensaje. Sólo elige la carpeta destino y guarda."}
-                        ] },
-                        {"tag": "label", "children": [
-                          {"tag": "small", "text": "Nombre de la regla"},
-                          {"tag": "input", "attrs": {"class": "form-control", "name": "name", "value": "${filterNewName}", "maxlength": "100", "required": "true", "placeholder": "Facturas de proveedores"}}
-                        ] },
+                        {"tag": "input", "attrs": {"type": "hidden", "name": "listQuery", "value": "${filterListQuery}"}},
+                        {"tag": "input", "attrs": {"type": "hidden", "name": "listSize", "value": "${filterListSize}"}},
+                        {"tag": "input", "attrs": {"type": "hidden", "name": "listPage", "value": "${filterListPage}"}},
+                        {"tag": "input", "attrs": {"type": "hidden", "name": "id", "value": "${rule.id}"}},
+                        {"tag": "label", "children": [{"tag": "small", "text": "Nombre"}, {"tag": "input", "attrs": {"class": "form-control", "name": "name", "value": "${rule.name}", "maxlength": "100", "required": "true"}}]},
                         {"tag": "label", "children": [
                           {"tag": "small", "text": "Orden"},
-                          {"tag": "input", "attrs": {"class": "form-control", "name": "priority", "type": "number", "value": "100", "min": "1", "max": "9999", "required": "true"}}
-                        ] },
+                          {"tag": "input", "attrs": {"class": "form-control", "name": "priority", "type": "number", "value": "${rule.priority}", "min": "1", "max": "9999", "required": "true"}}
+                        ]},
                         {"tag": "label", "children": [
-                          {"tag": "small", "text": "Buscar en"},
-                          {"tag": "select", "attrs": {"class": "form-select", "name": "field"}, "children": [
-                            {"tag": "option", "each": "filterFields", "as": "choice", "attrs": {"value": "${choice.value}", "selected": "${choice.selected}"}, "text": "${choice.label}"}
-                          ] }
-                        ] },
+                          {"tag": "small", "text": "Campo"},
+                          {"tag": "select", "attrs": {"class": "form-select", "name": "field"}, "children": [{"tag": "option", "each": "rule.fields", "as": "choice", "attrs": {"value": "${choice.value}", "selected": "${choice.selected}"}, "text": "${choice.label}"}]}
+                        ]},
                         {"tag": "label", "children": [
-                          {"tag": "small", "text": "Condición"},
-                          {"tag": "select", "attrs": {"class": "form-select", "name": "operator"}, "children": [
-                            {"tag": "option", "each": "filterOperators", "as": "choice", "attrs": {"value": "${choice.value}", "selected": "${choice.selected}"}, "text": "${choice.label}"}
-                          ] }
-                        ] },
+                          {"tag": "small", "text": "Operador"},
+                          {"tag": "select", "attrs": {"class": "form-select", "name": "operator"}, "children": [{"tag": "option", "each": "rule.operators", "as": "choice", "attrs": {"value": "${choice.value}", "selected": "${choice.selected}"}, "text": "${choice.label}"}]}
+                        ]},
                         {"tag": "label", "attrs": {"class": "mail-filter-header"}, "children": [
                           {"tag": "small", "text": "Encabezado"},
-                          {"tag": "select", "attrs": {"class": "form-select", "name": "header"}, "children": [
-                            {"tag": "option", "each": "filterHeaders", "as": "choice", "attrs": {"value": "${choice.value}", "selected": "${choice.selected}"}, "text": "${choice.label}"}
-                          ] }
-                        ] },
+                          {"tag": "select", "attrs": {"class": "form-select", "name": "header"}, "children": [{"tag": "option", "each": "rule.headers", "as": "choice", "attrs": {"value": "${choice.value}", "selected": "${choice.selected}"}, "text": "${choice.label}"}]}
+                        ]},
                         {"tag": "label", "children": [
-                          {"tag": "small", "text": "Valor a comparar"},
-                          {"tag": "input", "attrs": {"class": "form-control mail-filter-value", "name": "value", "value": "${filterNewValue}", "maxlength": "500", "required": "true", "placeholder": "facturas@proveedor.com"}}
-                        ] },
+                          {"tag": "small", "text": "Valor"},
+                          {"tag": "input", "attrs": {"class": "form-control mail-filter-value", "name": "value", "value": "${rule.value}", "maxlength": "500", "required": "true"}}
+                        ]},
                         {"tag": "label", "children": [
                           {"tag": "small", "text": "Mover a"},
-                          {"tag": "select", "attrs": {"class": "form-select", "name": "destination"}, "children": [
-                            {"tag": "option", "each": "filterDestinations", "as": "folder", "attrs": {"value": "${folder.value}"}, "text": "${folder.label}"}
-                          ] }
-                        ] },
-                        {"tag": "label", "attrs": {"class": "mail-filter-enabled"}, "children": [
-                          {"tag": "input", "attrs": {"name": "enabled", "type": "checkbox", "checked": "true"}},
-                          {"tag": "span", "text": "Activo"}
-                        ] },
-                        {"tag": "label", "attrs": {"class": "mail-filter-enabled mail-filter-existing"}, "children": [
-                          {"tag": "input", "attrs": {"name": "applyExisting", "type": "checkbox"}},
-                          {"tag": "span", "text": "Aplicar también a mensajes que ya están en Entrada"}
-                        ] },
-                        {"tag": "button", "attrs": {"class": "btn btn-primary", "type": "submit", "name": "action", "value": "filterSave"}, "children": [
-                          {"tag": "span", "attrs": {"class": "fas fa-filter", "aria-hidden": "true"}},
-                          {"tag": "span", "text": "Agregar filtro"}
-                        ] }
-                      ] }
-                    ] },
-                    {"tag": "nav", "attrs": {"class": "mail-filter-tabs", "aria-label": "Apartados de filtros"}, "children": [
-                      {"tag": "a", "attrs": {"class": "${filterRulesTabClass}", "href": "mail?action=settings&section=filters"}, "text": "Mis filtros"},
-                      {"tag": "a", "if": "configurationAdminAvailable", "attrs": {"class": "${filterSpamTabClass}", "href": "mail?action=settings&section=filters&filterTab=spam"}, "text": "Spam global"},
-                      {"tag": "a", "attrs": {"class": "${filterActivityTabClass}", "href": "mail?action=settings&section=filters&filterTab=activity"}, "text": "Actividad reciente"}
-                    ] },
-                    {"tag": "section", "if": "filterRulesView", "children": [
-                      {"tag": "h2", "attrs": {"class": "mail-filter-audit-title"}, "text": "Mis filtros"},
-                      {"tag": "p", "if": "filterDestinationAvailable", "attrs": {"class": "mail-filter-note"}, "text": "La regla con el número de orden más bajo se evalúa primero. Al encontrar una coincidencia, el mensaje se mueve y las demás reglas ya no se ejecutan."},
-                      {"tag": "form", "attrs": {"class": "mail-filter-search", "method": "get", "action": "${contextPath}/mail"}, "children": [
-                        {"tag": "input", "attrs": {"type": "hidden", "name": "action", "value": "settings"}},
-                        {"tag": "input", "attrs": {"type": "hidden", "name": "section", "value": "filters"}},
-                        {"tag": "input", "attrs": {"type": "hidden", "name": "filterTab", "value": "${filterTab}"}},
-                        {"tag": "label", "children": [
-                          {"tag": "span", "text": "Buscar"},
-                          {"tag": "input", "attrs": {"class": "form-control", "type": "search", "name": "listQuery", "value": "${filterListQuery}", "maxlength": "100", "placeholder": "Nombre, dirección, dominio o destino"}}
-                        ] },
-                        {"tag": "label", "children": [
-                          {"tag": "span", "text": "Por página"},
-                          {"tag": "select", "attrs": {"class": "form-select", "name": "listSize"}, "children": [
-                            {"tag": "option", "attrs": {"value": "${choice.value}", "selected": "${choice.selected}"}, "text": "${choice.label}", "each": "filterListSizes", "as": "choice"}
-                          ] }
-                        ] },
-                        {"tag": "button", "attrs": {"class": "btn btn-primary", "type": "submit"}, "text": "Buscar"},
-                        {"tag": "a", "attrs": {"class": "btn btn-outline-secondary", "href": "mail?action=settings&section=filters&filterTab=${filterTab}"}, "text": "Limpiar"}
-                      ] },
-                      {"tag": "p", "if": "filterRulesEmpty", "attrs": {"class": "mail-empty text-muted"}, "text": "No hay filtros. El primer filtro comenzará a observar sólo los mensajes nuevos."},
-                      {"tag": "div", "attrs": {"class": "mail-admin-list"}, "children": [
-                        {"tag": "form", "each": "filterRules", "as": "rule", "attrs": {"class": "mail-filter-form mail-filter-rule-form", "method": "post", "action": "${contextPath}/mail"}, "children": [
-                          {"tag": "input", "attrs": {"type": "hidden", "name": "csrf", "value": "${csrf}"}},
-                          {"tag": "input", "attrs": {"type": "hidden", "name": "listQuery", "value": "${filterListQuery}"}},
-                          {"tag": "input", "attrs": {"type": "hidden", "name": "listSize", "value": "${filterListSize}"}},
-                          {"tag": "input", "attrs": {"type": "hidden", "name": "listPage", "value": "${filterListPage}"}},
-                          {"tag": "input", "attrs": {"type": "hidden", "name": "id", "value": "${rule.id}"}},
-                          {"tag": "label", "children": [
-                            {"tag": "small", "text": "Nombre"},
-                            {"tag": "input", "attrs": {"class": "form-control", "name": "name", "value": "${rule.name}", "maxlength": "100", "required": "true"}}
-                          ] },
-                          {"tag": "label", "children": [
-                            {"tag": "small", "text": "Orden"},
-                            {"tag": "input", "attrs": {"class": "form-control", "name": "priority", "type": "number", "value": "${rule.priority}", "min": "1", "max": "9999", "required": "true"}}
-                          ] },
-                          {"tag": "label", "children": [
-                            {"tag": "small", "text": "Campo"},
-                            {"tag": "select", "attrs": {"class": "form-select", "name": "field"}, "children": [
-                              {"tag": "option", "each": "rule.fields", "as": "choice", "attrs": {"value": "${choice.value}", "selected": "${choice.selected}"}, "text": "${choice.label}"}
-                            ] }
-                          ] },
-                          {"tag": "label", "children": [
-                            {"tag": "small", "text": "Operador"},
-                            {"tag": "select", "attrs": {"class": "form-select", "name": "operator"}, "children": [
-                              {"tag": "option", "each": "rule.operators", "as": "choice", "attrs": {"value": "${choice.value}", "selected": "${choice.selected}"}, "text": "${choice.label}"}
-                            ] }
-                          ] },
-                          {"tag": "label", "attrs": {"class": "mail-filter-header"}, "children": [
-                            {"tag": "small", "text": "Encabezado"},
-                            {"tag": "select", "attrs": {"class": "form-select", "name": "header"}, "children": [
-                              {"tag": "option", "each": "rule.headers", "as": "choice", "attrs": {"value": "${choice.value}", "selected": "${choice.selected}"}, "text": "${choice.label}"}
-                            ] }
-                          ] },
-                          {"tag": "label", "children": [
-                            {"tag": "small", "text": "Valor"},
-                            {"tag": "input", "attrs": {"class": "form-control mail-filter-value", "name": "value", "value": "${rule.value}", "maxlength": "500", "required": "true"}}
-                          ] },
-                          {"tag": "label", "children": [
-                            {"tag": "small", "text": "Mover a"},
-                            {"tag": "select", "attrs": {"class": "form-select", "name": "destination"}, "children": [
-                              {"tag": "option", "each": "rule.destinations", "as": "folder", "attrs": {"value": "${folder.value}", "selected": "${folder.selected}"}, "text": "${folder.label}"}
-                            ] }
-                          ] },
-                          {"tag": "label", "attrs": {"class": "mail-filter-enabled"}, "children": [
-                            {"tag": "input", "attrs": {"name": "enabled", "type": "checkbox", "checked": "${rule.enabled}"}},
-                            {"tag": "span", "text": "Activo"}
-                          ] },
-                          {"tag": "label", "attrs": {"class": "mail-filter-enabled mail-filter-existing"}, "children": [
-                            {"tag": "input", "attrs": {"name": "applyExisting", "type": "checkbox"}},
-                            {"tag": "span", "text": "Revisar también mensajes existentes"}
-                          ] },
-                          {"tag": "div", "attrs": {"class": "mail-admin-actions"}, "children": [
-                            {"tag": "button", "attrs": {"class": "btn btn-primary btn-sm", "type": "submit", "name": "action", "value": "filterSave"}, "text": "Guardar"},
-                            {"tag": "button", "attrs": {"class": "btn btn-outline-danger btn-sm mail-filter-delete", "type": "submit", "name": "action", "value": "filterDelete"}, "text": "Eliminar"}
-                          ] }
-                        ] }
-                      ] },
-                      {"tag": "p", "if": "filterListEmpty", "attrs": {"class": "mail-empty text-muted"}, "text": "No se encontraron coincidencias. Prueba con otra búsqueda."},
-                      {"tag": "nav", "attrs": {"class": "mail-filter-pagination", "aria-label": "Páginas del listado"}, "children": [
-                        {"tag": "span", "attrs": {"role": "status"}, "text": "${filterListSummary}"},
-                        {"tag": "div", "children": [
-                          {"tag": "a", "if": "filterListHasPrevious", "attrs": {"class": "btn btn-outline-secondary btn-sm", "href": "${filterListPrevious}"}, "text": "Anterior"},
-                          {"tag": "a", "if": "filterListHasNext", "attrs": {"class": "btn btn-outline-secondary btn-sm", "href": "${filterListNext}"}, "text": "Siguiente"}
-                        ] }
-                      ] }
-                    ] },
-                    {"tag": "section", "if": "filterSpamView", "attrs": {"class": "mail-global-spam"}, "children": [
-                      {"tag": "h2", "attrs": {"class": "mail-filter-audit-title"}, "text": "Spam global"},
-                      {"tag": "p", "attrs": {"class": "mail-filter-note"}, "text": "Estas direcciones y dominios se envían a Spam para todos. Al agregarlos también se revisan los mensajes que permanecen en Entrada."},
-                      {"tag": "form", "attrs": {"class": "mail-filter-search", "method": "get", "action": "${contextPath}/mail"}, "children": [
-                        {"tag": "input", "attrs": {"type": "hidden", "name": "action", "value": "settings"}},
-                        {"tag": "input", "attrs": {"type": "hidden", "name": "section", "value": "filters"}},
-                        {"tag": "input", "attrs": {"type": "hidden", "name": "filterTab", "value": "${filterTab}"}},
-                        {"tag": "label", "children": [
-                          {"tag": "span", "text": "Buscar"},
-                          {"tag": "input", "attrs": {"class": "form-control", "type": "search", "name": "listQuery", "value": "${filterListQuery}", "maxlength": "100", "placeholder": "Nombre, dirección, dominio o destino"}}
-                        ] },
-                        {"tag": "label", "children": [
-                          {"tag": "span", "text": "Por página"},
-                          {"tag": "select", "attrs": {"class": "form-select", "name": "listSize"}, "children": [
-                            {"tag": "option", "attrs": {"value": "${choice.value}", "selected": "${choice.selected}"}, "text": "${choice.label}", "each": "filterListSizes", "as": "choice"}
-                          ] }
-                        ] },
-                        {"tag": "button", "attrs": {"class": "btn btn-primary", "type": "submit"}, "text": "Buscar"},
-                        {"tag": "a", "attrs": {"class": "btn btn-outline-secondary", "href": "mail?action=settings&section=filters&filterTab=${filterTab}"}, "text": "Limpiar"}
-                      ] },
-                      {"tag": "p", "if": "globalSpamEmpty", "attrs": {"class": "mail-empty text-muted"}, "text": "No hay remitentes bloqueados globalmente."},
-                      {"tag": "div", "if": "globalSpamAvailable", "attrs": {"class": "mail-admin-list"}, "children": [
-                        {"tag": "form", "each": "globalSpam", "as": "blocked", "attrs": {"class": "mail-admin-row mail-global-spam-row", "method": "post", "action": "${contextPath}/mail"}, "children": [
-                          {"tag": "input", "attrs": {"type": "hidden", "name": "csrf", "value": "${csrf}"}},
-                          {"tag": "input", "attrs": {"type": "hidden", "name": "listQuery", "value": "${filterListQuery}"}},
-                          {"tag": "input", "attrs": {"type": "hidden", "name": "listSize", "value": "${filterListSize}"}},
-                          {"tag": "input", "attrs": {"type": "hidden", "name": "listPage", "value": "${filterListPage}"}},
-                          {"tag": "input", "attrs": {"type": "hidden", "name": "id", "value": "${blocked.id}"}},
-                          {"tag": "div", "children": [
-                            {"tag": "small", "text": "${blocked.scope}"},
-                            {"tag": "strong", "text": "${blocked.value}"}
-                          ] },
-                          {"tag": "div", "children": [
-                            {"tag": "small", "text": "Agregado por ${blocked.actor}"},
-                            {"tag": "span", "text": "${blocked.date}"}
-                          ] },
-                          {"tag": "span", "attrs": {"class": "mail-admin-status"}, "text": "${blocked.status}"},
-                          {"tag": "button", "attrs": {"class": "btn btn-outline-danger btn-sm mail-global-spam-delete", "type": "submit", "name": "action", "value": "spamGlobalDelete"}, "text": "Desbloquear"}
-                        ] }
-                      ] },
-                      {"tag": "p", "if": "filterListEmpty", "attrs": {"class": "mail-empty text-muted"}, "text": "No se encontraron coincidencias. Prueba con otra búsqueda."},
-                      {"tag": "nav", "attrs": {"class": "mail-filter-pagination", "aria-label": "Páginas del listado"}, "children": [
-                        {"tag": "span", "attrs": {"role": "status"}, "text": "${filterListSummary}"},
-                        {"tag": "div", "children": [
-                          {"tag": "a", "if": "filterListHasPrevious", "attrs": {"class": "btn btn-outline-secondary btn-sm", "href": "${filterListPrevious}"}, "text": "Anterior"},
-                          {"tag": "a", "if": "filterListHasNext", "attrs": {"class": "btn btn-outline-secondary btn-sm", "href": "${filterListNext}"}, "text": "Siguiente"}
-                        ] }
-                      ] }
-                    ] },
-                    {"tag": "section", "if": "filterActivityView", "children": [
-                      {"tag": "h2", "attrs": {"class": "mail-filter-audit-title"}, "text": "Actividad reciente"},
-                      {"tag": "p", "if": "filterAuditEmpty", "attrs": {"class": "mail-empty text-muted"}, "text": "Todavía no hay mensajes procesados."},
-                      {"tag": "div", "attrs": {"class": "table-responsive"}, "children": [
-                        {"tag": "table", "attrs": {"class": "table table-sm mail-filter-audit"}, "children": [
-                          {"tag": "thead", "children": [
-                            {"tag": "tr", "children": [
-                              {"tag": "th", "text": "Fecha"},
-                              {"tag": "th", "text": "UID"},
-                              {"tag": "th", "text": "Regla"},
-                              {"tag": "th", "text": "Destino"},
-                              {"tag": "th", "text": "Estado"},
-                              {"tag": "th", "text": "Intento"},
-                              {"tag": "th", "text": "Detalle"}
-                            ] }
-                          ] },
-                          {"tag": "tbody", "children": [
-                            {"tag": "tr", "each": "filterAudit", "as": "row", "children": [
-                              {"tag": "td", "text": "${row.date}"},
-                              {"tag": "td", "text": "${row.uid}"},
-                              {"tag": "td", "text": "${row.rule}"},
-                              {"tag": "td", "text": "${row.destination}"},
-                              {"tag": "td", "text": "${row.status}"},
-                              {"tag": "td", "text": "${row.attempt}"},
-                              {"tag": "td", "text": "${row.detail}"}
-                            ] }
-                          ] }
-                        ] }
-                      ] }
-                    ] }
-                  ] },
+                          {"tag": "select", "attrs": {"class": "form-select", "name": "destination"}, "children": [{"tag": "option", "each": "rule.destinations", "as": "folder", "attrs": {"value": "${folder.value}", "selected": "${folder.selected}"}, "text": "${folder.label}"}]}
+                        ]},
+                        {"tag": "label", "attrs": {"class": "mail-filter-enabled"}, "children": [{"tag": "input", "attrs": {"name": "enabled", "type": "checkbox", "checked": "${rule.enabled}"}}, {"tag": "span", "text": "Activo"}]},
+                        {"tag": "label", "attrs": {"class": "mail-filter-enabled mail-filter-existing"}, "children": [{"tag": "input", "attrs": {"name": "applyExisting", "type": "checkbox"}}, {"tag": "span", "text": "Revisar también mensajes existentes"}]},
+                        {"tag": "div", "attrs": {"class": "mail-admin-actions"}, "children": [
+                          {"tag": "button", "attrs": {"class": "btn btn-primary btn-sm", "type": "submit", "name": "action", "value": "filterSave"}, "text": "Guardar"},
+                          {"tag": "button", "attrs": {"class": "btn btn-outline-danger btn-sm mail-filter-delete", "type": "submit", "name": "action", "value": "filterDelete"}, "text": "Eliminar"}
+                        ]}
+                      ]}
+                    ]},
+                    {"tag": "p", "if": "filterListEmpty", "attrs": {"class": "mail-empty text-muted"}, "text": "No se encontraron coincidencias. Prueba con otra búsqueda."},
+                    {"tag": "nav", "attrs": {"class": "mail-filter-pagination", "aria-label": "Páginas del listado"}, "children": [
+                      {"tag": "span", "attrs": {"role": "status"}, "text": "${filterListSummary}"},
+                      {"tag": "div", "children": [
+                        {"tag": "a", "if": "filterListHasPrevious", "attrs": {"class": "btn btn-outline-secondary btn-sm", "href": "${filterListPrevious}"}, "text": "Anterior"},
+                        {"tag": "a", "if": "filterListHasNext", "attrs": {"class": "btn btn-outline-secondary btn-sm", "href": "${filterListNext}"}, "text": "Siguiente"}
+                      ]}
+                    ]}
+                  ]},
+                  {"tag": "section", "if": "filterSpamView", "attrs": {"class": "mail-global-spam"}, "children": [
+                    {"tag": "h2", "attrs": {"class": "mail-filter-audit-title", "hidden": "hidden"}, "text": "Spam global"},
+                    {"tag": "p", "attrs": {"class": "mail-filter-note", "hidden": "hidden"}, "text": "Estas direcciones y dominios se envían a Spam para todos. Al agregarlos también se revisan los mensajes que permanecen en Entrada."},
+                    {"tag": "form", "attrs": {"class": "mail-filter-search tools", "method": "get", "action": "${contextPath}/mail"}, "children": [
+                      {"tag": "input", "attrs": {"type": "hidden", "name": "action", "value": "settings"}},
+                      {"tag": "input", "attrs": {"type": "hidden", "name": "section", "value": "filters"}},
+                      {"tag": "input", "attrs": {"type": "hidden", "name": "filterTab", "value": "${filterTab}"}},
+                      {"tag": "label", "attrs": {"class": "search"}, "children": [
+                        {"tag": "span", "attrs": {"class": "v-icon vi-search", "aria-hidden": "true"}},
+                        {"tag": "input", "attrs": {"class": "form-control", "type": "search", "name": "listQuery", "value": "${filterListQuery}", "maxlength": "100", "placeholder": "${ui.SearchGlobalSpam}"}}
+                      ]},
+                      {"tag": "label", "children": [
+                        {"tag": "span", "text": "Por página"},
+                        {"tag": "select", "attrs": {"class": "form-select", "name": "listSize"}, "children": [{"tag": "option", "attrs": {"value": "${choice.value}", "selected": "${choice.selected}"}, "text": "${choice.label}", "each": "filterListSizes", "as": "choice"}]}
+                      ]},
+                      {"tag": "button", "attrs": {"class": "outline show", "title": "${ui.Show}", "aria-label": "${ui.Show}", "type": "submit"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-refresh", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Show}"}]},
+                      {"tag": "a", "attrs": {"class": "btn btn-outline-secondary", "href": "mail?action=settings&section=filters&filterTab=${filterTab}"}, "text": "Limpiar"}
+                    ]},
+                    {"tag": "p", "if": "globalSpamEmpty", "attrs": {"class": "mail-empty text-muted"}, "text": "No hay remitentes bloqueados globalmente."},
+                    {"tag": "div", "if": "globalSpamAvailable", "attrs": {"class": "mail-admin-list"}, "children": [
+                      {"tag": "form", "each": "globalSpam", "as": "blocked", "attrs": {"class": "mail-admin-row mail-global-spam-row", "method": "post", "action": "${contextPath}/mail"}, "children": [
+                        {"tag": "input", "attrs": {"type": "hidden", "name": "csrf", "value": "${csrf}"}},
+                        {"tag": "input", "attrs": {"type": "hidden", "name": "listQuery", "value": "${filterListQuery}"}},
+                        {"tag": "input", "attrs": {"type": "hidden", "name": "listSize", "value": "${filterListSize}"}},
+                        {"tag": "input", "attrs": {"type": "hidden", "name": "listPage", "value": "${filterListPage}"}},
+                        {"tag": "input", "attrs": {"type": "hidden", "name": "id", "value": "${blocked.id}"}},
+                        {"tag": "div", "children": [{"tag": "small", "text": "${blocked.scope}"}, {"tag": "strong", "text": "${blocked.value}"}]},
+                        {"tag": "div", "children": [{"tag": "small", "text": "Agregado por ${blocked.actor}"}, {"tag": "span", "text": "${blocked.date}"}]},
+                        {"tag": "span", "attrs": {"class": "mail-admin-status"}, "text": "${blocked.status}"},
+                        {"tag": "button", "attrs": {"class": "btn btn-outline-danger btn-sm mail-global-spam-delete", "type": "submit", "name": "action", "value": "spamGlobalDelete"}, "text": "Desbloquear"}
+                      ]}
+                    ]},
+                    {"tag": "p", "if": "filterListEmpty", "attrs": {"class": "mail-empty text-muted"}, "text": "No se encontraron coincidencias. Prueba con otra búsqueda."},
+                    {"tag": "nav", "attrs": {"class": "mail-filter-pagination", "aria-label": "Páginas del listado"}, "children": [
+                      {"tag": "span", "attrs": {"role": "status"}, "text": "${filterListSummary}"},
+                      {"tag": "div", "children": [
+                        {"tag": "a", "if": "filterListHasPrevious", "attrs": {"class": "btn btn-outline-secondary btn-sm", "href": "${filterListPrevious}"}, "text": "Anterior"},
+                        {"tag": "a", "if": "filterListHasNext", "attrs": {"class": "btn btn-outline-secondary btn-sm", "href": "${filterListNext}"}, "text": "Siguiente"}
+                      ]}
+                    ]}
+                  ]},
+                  {"tag": "section", "if": "filterActivityView", "children": [
+                    {"tag": "h2", "attrs": {"class": "mail-filter-audit-title"}, "text": "Actividad reciente"},
+                    {"tag": "p", "if": "filterAuditEmpty", "attrs": {"class": "mail-empty text-muted"}, "text": "Todavía no hay mensajes procesados."},
+                    {"tag": "div", "attrs": {"class": "table-responsive"}, "children": [
+                      {"tag": "table", "attrs": {"class": "table table-sm mail-filter-audit"}, "children": [
+                        {"tag": "thead", "children": [
+                          {"tag": "tr", "children": [
+                            {"tag": "th", "text": "${ui.Date}"},
+                            {"tag": "th", "text": "UID"},
+                            {"tag": "th", "text": "Regla"},
+                            {"tag": "th", "text": "Destino"},
+                            {"tag": "th", "text": "Estado"},
+                            {"tag": "th", "text": "Intento"},
+                            {"tag": "th", "text": "Detalle"}
+                          ]}
+                        ]},
+                        {"tag": "tbody", "children": [
+                          {"tag": "tr", "each": "filterAudit", "as": "row", "children": [
+                            {"tag": "td", "text": "${row.date}"},
+                            {"tag": "td", "text": "${row.uid}"},
+                            {"tag": "td", "text": "${row.rule}"},
+                            {"tag": "td", "text": "${row.destination}"},
+                            {"tag": "td", "text": "${row.status}"},
+                            {"tag": "td", "text": "${row.attempt}"},
+                            {"tag": "td", "text": "${row.detail}"}
+                          ]}
+                        ]}
+                      ]}
+                    ]}
+                  ]},
+                  {"tag": "dialog", "attrs": {"class": "v-dialog", "id": "v-record", "aria-label": "${ui.Edit}"}, "children": [
+                    {"tag": "div", "attrs": {"class": "line"}, "children": [
+                      {"tag": "h2", "text": "${ui.Edit}"},
+                      {"tag": "button", "attrs": {"class": "icon right", "title": "Cerrar", "aria-label": "Cerrar", "data-do": "close", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-close", "aria-hidden": "true"}}]}
+                    ]},
+                    {"tag": "div", "attrs": {"class": "v-form"}},
+                    {"tag": "button", "attrs": {"type": "button", "class": "outline v-cancel", "data-do": "close"}, "text": "${ui.Cancel}"}
+                  ]}
+                ]},
 
                   {
                     "tag": "section",
@@ -1396,7 +1221,7 @@
                     "children": [
                       { "tag": "header", "attrs": { "class": "card-header mail-panel-header" }, "children": [
                         { "tag": "div", "children": [
-                          { "tag": "small", "attrs": { "class": "mail-eyebrow" }, "text": "Calendario" },
+                          { "tag": "small", "attrs": { "class": "mail-eyebrow" }, "text": "${ui.Calendar}" },
                           { "tag": "h1", "attrs": { "class": "mail-panel-title" }, "text": "${eventFormTitle}" },
                           { "tag": "span", "if": "eventCompletedState", "attrs": { "class": "badge text-bg-success" }, "text": "Concluido" }
                         ] },
@@ -1469,7 +1294,7 @@
                       ] },
                       { "tag": "section", "attrs": { "class": "mail-contact-picker", "id": "mail-contact-picker", "aria-label": "Directorio de contactos" }, "children": [
                         { "tag": "header", "attrs": { "class": "mail-contact-picker-header" }, "children": [
-                          { "tag": "strong", "text": "Contactos" },
+                          { "tag": "strong", "text": "${ui.Contacts}" },
                           { "tag": "input", "attrs": { "class": "form-control form-control-sm", "id": "mail-contact-search", "type": "search", "placeholder": "Buscar contacto", "aria-label": "Buscar contacto" } },
                           { "tag": "button", "attrs": { "class": "btn btn-sm btn-light", "id": "mail-contact-close", "type": "button", "title": "Cerrar contactos" }, "children": [{ "tag": "span", "attrs": { "class": "fas fa-times", "aria-hidden": "true" } }] }
                         ] },
@@ -1606,111 +1431,166 @@
                       }
                     ]
                   },
-                  {
-                    "tag": "section",
-                    "if": "configurationOptionsView",
-                    "attrs": { "class": "card mail-panel" },
-                    "children": [
-                      { "tag": "section", "attrs": { "class": "mail-appearance-options" }, "children": [
-                        { "tag": "h2", "text": "Apariencia" },
-                        { "tag": "p", "text": "Elige cómo quieres ver tu correo. La selección se conserva para tu cuenta en este navegador." },
-                        { "tag": "label", "attrs": { "class": "mail-theme-picker" }, "children": [
-                        { "tag": "span", "text": "Apariencia" },
-                        { "tag": "select", "attrs": { "class": "form-select form-select-sm mail-theme-choice", "aria-label": "Apariencia" }, "children": [
-                          { "tag": "option", "attrs": { "value": "blue" }, "text": "Azul corporativo" },
-                          { "tag": "option", "attrs": { "value": "green" }, "text": "Verde" }
-                        ] }
-                      ] },
-                        { "tag": "p", "attrs": { "id": "mail-theme-status", "role": "status" }, "text": "Ambos diseños tienen las mismas funciones." }
-                      ] },
-                      { "tag": "header", "attrs": { "class": "card-header mail-panel-header" }, "children": [
-                        { "tag": "div", "children": [
-                          { "tag": "small", "attrs": { "class": "mail-eyebrow" }, "text": "Configuración" },
-                          { "tag": "h1", "attrs": { "class": "mail-panel-title" }, "text": "Opciones de usuario" }
-                        ] },
-                        { "tag": "a", "attrs": { "class": "btn btn-outline-secondary btn-sm", "href": "${contextPath}/mail" }, "text": "Volver al correo" }
-                      ] },
-                      {"tag": "section", "attrs": {"class": "mail-signature-settings"}, "children": [{"tag": "h2", "text": "Firma del usuario"}, {"tag": "p", "text": "Sube una imagen PNG o JPG de hasta 2 MiB y 2000 × 1000 píxeles. Podrás incluirla al final de tus correos."}, {"tag": "p", "if": "signatureSaved", "attrs": {"role": "status", "class": "text-success"}, "text": "Firma actualizada."}, {"tag": "img", "if": "signatureAvailable", "attrs": {"class": "mail-signature-preview", "src": "${contextPath}/mail?action=signatureImage", "alt": "Tu firma de correo"}}, {"tag": "form", "attrs": {"id": "mail-signature-form", "class": "mail-signature-form", "method": "post", "action": "${contextPath}/mail", "enctype": "multipart/form-data"}, "children": [{"tag": "input", "attrs": {"type": "hidden", "name": "csrf", "value": "${csrf}"}}, {"tag": "input", "attrs": {"type": "hidden", "name": "action", "value": "signatureSave"}}, {"tag": "label", "attrs": {"for": "mail-signature-file", "class": "form-label"}, "text": "Imagen de la firma"}, {"tag": "input", "attrs": {"id": "mail-signature-file", "class": "form-control", "type": "file", "name": "signature", "accept": "image/png,image/jpeg", "required": "true"}}, {"tag": "button", "attrs": {"class": "btn btn-primary", "type": "submit"}, "text": "Guardar firma"}]}, {"tag": "form", "if": "signatureAvailable", "attrs": {"class": "mail-signature-delete", "method": "post", "action": "${contextPath}/mail"}, "children": [{"tag": "input", "attrs": {"type": "hidden", "name": "csrf", "value": "${csrf}"}}, {"tag": "button", "attrs": {"class": "btn btn-outline-danger", "type": "submit", "name": "action", "value": "signatureDelete"}, "text": "Quitar firma"}]}]},
-                      { "tag": "form", "attrs": { "class": "mail-admin-row", "method": "post", "action": "${contextPath}/mail" }, "children": [
-                        { "tag": "input", "attrs": { "type": "hidden", "name": "csrf", "value": "${csrf}" } },
-                        { "tag": "label", "if": "smsAdminAvailable", "attrs": { "class": "form-check" }, "children": [
-                          { "tag": "input", "attrs": { "class": "form-check-input", "name": "smsEnabled", "type": "checkbox", "checked": "${smsAuthenticationEnabled}" } },
-                          { "tag": "span", "attrs": { "class": "form-check-label" }, "text": "Solicitar clave por SMS al iniciar sesión" }
-                        ] },
-                        { "tag": "p", "if": "smsAdminAvailable", "attrs": { "class": "text-muted" }, "text": "Si la desactivas, tu contraseña seguirá siendo necesaria, pero no se enviará una clave temporal por SMS." },
-                        { "tag": "p", "if": "smsAdminAvailable", "attrs": { "class": "text-warning" }, "text": "Deshabilitar esta opción reduce la seguridad de tu cuenta." },
-                        { "tag": "button", "if": "smsAdminAvailable", "attrs": { "class": "btn btn-primary", "type": "submit", "name": "action", "value": "optionsSave" }, "text": "Guardar opciones" }
-                      ] }
-                    ]
-                  },
-                  {
-                    "tag": "section",
-                    "if": "configurationUsersView",
-                    "attrs": { "class": "card mail-panel" },
-                    "children": [
-                      { "tag": "header", "attrs": { "class": "card-header mail-panel-header" }, "children": [
-                        { "tag": "div", "children": [
-                          { "tag": "small", "attrs": { "class": "mail-eyebrow" }, "text": "Configuración" },
-                          { "tag": "h1", "attrs": { "class": "mail-panel-title" }, "text": "Directorio de usuarios" },
-                          { "tag": "p", "attrs": { "class": "mail-user-summary" }, "text": "${configurationActiveUserCount} activos de ${configurationUserCount} usuarios" }
-                        ] },
-                        { "tag": "a", "attrs": { "class": "btn btn-outline-secondary btn-sm", "href": "${contextPath}/mail" }, "text": "Volver al correo" }
-                      ] },
-                      { "tag": "div", "attrs": { "class": "mail-admin-list" }, "children": [
-                        { "tag": "span", "if": "passwordReset", "attrs": { "class": "d-none mail-swal mail-swal-success", "title": "Contraseña restablecida" }, "text": "Contraseña temporal: ${temporaryPassword}. El usuario deberá cambiarla al ingresar." },
-                        { "tag": "span", "if": "userAdminNotice", "attrs": { "class": "d-none mail-swal mail-swal-success", "title": "Usuario actualizado" }, "text": "${userAdminMessage}" },
-                        { "tag": "form", "if": "identityOperationPending", "attrs": { "method": "post", "action": "${contextPath}/mail" }, "children": [
-                          { "tag": "input", "attrs": { "type": "hidden", "name": "csrf", "value": "${csrf}" } },
-                          { "tag": "button", "attrs": { "class": "btn btn-outline-secondary btn-sm", "type": "submit", "name": "action", "value": "userStatus" }, "text": "Comprobar actualización pendiente" }
-                        ] },
-                        { "tag": "form", "attrs": { "class": "mail-admin-row mail-admin-user mail-admin-new mail-user-create", "method": "post", "action": "${contextPath}/mail" }, "children": [
-                          { "tag": "input", "attrs": { "type": "hidden", "name": "csrf", "value": "${csrf}" } },
-                          { "tag": "div", "attrs": { "class": "mail-user-create-heading" }, "children": [
-                            { "tag": "span", "attrs": { "class": "fas fa-user-plus", "aria-hidden": "true" } },
-                            { "tag": "div", "children": [{ "tag": "strong", "text": "Agregar usuario" }, { "tag": "small", "text": "${configurationUserCreateDescription}" }] }
-                          ] },
-                          { "tag": "label", "children": [{ "tag": "small", "text": "Usuario Linux" }, { "tag": "input", "attrs": { "class": "form-control", "name": "user", "required": "true", "maxlength": "32", "pattern": "[a-z_][a-z0-9_.-]{0,31}", "placeholder": "jperez", "autocomplete": "off" } }] },
-                          { "tag": "label", "children": [{ "tag": "small", "text": "Nombre completo" }, { "tag": "input", "attrs": { "class": "form-control", "name": "name", "required": "true", "maxlength": "200", "placeholder": "Juan Pérez" } }] },
-                          { "tag": "label", "children": [{ "tag": "small", "text": "Correo" }, { "tag": "input", "attrs": { "class": "form-control", "name": "email", "type": "email", "required": "true", "maxlength": "320", "placeholder": "jperez@empresa.com" } }] },
-                          { "tag": "label", "children": [{ "tag": "small", "text": "Sesión (minutos)" }, { "tag": "input", "attrs": { "class": "form-control", "name": "sessionTimeoutMinutes", "type": "number", "value": "180", "min": "1", "max": "10080", "required": "true" } }] },
-                          { "tag": "div", "attrs": { "class": "mail-admin-actions" }, "children": [
-                            { "tag": "button", "attrs": { "class": "btn btn-primary", "type": "submit", "name": "action", "value": "userCreate" }, "children": [
-                              { "tag": "span", "attrs": { "class": "fas fa-user-plus", "aria-hidden": "true" } }, { "tag": "span", "text": "Crear usuario" }
-                            ] }
-                          ] }
-                        ] },
-                        { "tag": "form", "each": "configurationUsers", "as": "user", "attrs": { "class": "mail-admin-row mail-admin-user", "method": "post", "action": "${contextPath}/mail" }, "children": [
-                          { "tag": "input", "attrs": { "type": "hidden", "name": "csrf", "value": "${csrf}" } },
-                          { "tag": "input", "attrs": { "type": "hidden", "name": "user", "value": "${user.id}" } },
-                          { "tag": "input", "attrs": { "type": "hidden", "name": "enabled", "value": "${user.enabled}" } },
-                          { "tag": "label", "children": [{ "tag": "small", "text": "Usuario" }, { "tag": "strong", "text": "${user.id}" }] },
-                          { "tag": "label", "children": [{ "tag": "small", "text": "Nombre" }, { "tag": "input", "attrs": { "class": "form-control", "name": "name", "value": "${user.name}", "maxlength": "200" } }] },
-                          { "tag": "label", "children": [{ "tag": "small", "text": "Correo" }, { "tag": "input", "attrs": { "class": "form-control", "name": "email", "type": "email", "value": "${user.email}", "maxlength": "320" } }] },
-                          { "tag": "label", "children": [{ "tag": "small", "text": "Sesión (minutos)" }, { "tag": "input", "attrs": { "class": "form-control", "name": "sessionTimeoutMinutes", "type": "number", "value": "${user.sessionTimeoutMinutes}", "required": "true" } }] },
-                          { "tag": "label", "if": "smsAdminAvailable", "children": [{ "tag": "small", "text": "Teléfono" }, { "tag": "input", "attrs": { "class": "form-control", "name": "phone", "type": "tel", "inputmode": "tel", "autocomplete": "tel", "value": "${user.phone}", "placeholder": "+525512345678", "pattern": "\\+[1-9][0-9]{7,14}", "maxlength": "16" } }] },
-                          { "tag": "span", "attrs": { "class": "mail-admin-status" }, "text": "${user.status}" },
-                          { "tag": "div", "attrs": { "class": "mail-admin-actions" }, "children": [
-                            { "tag": "button", "if": "user.identityLinked", "attrs": { "class": "btn btn-primary btn-sm", "type": "submit", "name": "action", "value": "userSave" }, "text": "Guardar" },
-                            { "tag": "button", "if": "user.identityLinked", "attrs": { "class": "btn btn-outline-secondary btn-sm", "type": "submit", "name": "action", "value": "userToggle" }, "text": "${user.toggleLabel}" },
-                            { "tag": "button", "if": "user.identityLinked", "attrs": { "class": "btn btn-outline-warning btn-sm mail-password-reset", "type": "submit", "name": "action", "value": "userReset" }, "text": "Restablecer contraseña" },
-                            { "tag": "button", "if": "user.centralIdentity", "attrs": { "class": "btn btn-outline-secondary btn-sm", "type": "submit", "name": "action", "value": "userGrant" }, "text": "Conceder acceso a esta aplicación" },
-                            { "tag": "button", "if": "smsAdminAvailable", "attrs": { "class": "btn btn-outline-success btn-sm", "type": "submit", "name": "action", "value": "userSafeList" }, "text": "Agregar a Global Safe List" },
-                            { "tag": "span", "if": "user.safeListed", "attrs": { "class": "mail-admin-status mail-safe-list-status" }, "text": "En Global Safe List" },
-                            { "tag": "label", "if": "user.deleteAvailable", "attrs": { "class": "mail-user-delete-target" }, "children": [
-                              { "tag": "small", "text": "Cuenta genérica de revisión" },
-                              { "tag": "select", "attrs": { "class": "form-select form-select-sm", "name": "destination" }, "children": [
-                                { "tag": "option", "attrs": { "value": "" }, "text": "Seleccionar cuenta…" },
-                                { "tag": "option", "each": "user.deleteTargets", "as": "target", "attrs": { "value": "${target.value}" }, "text": "${target.label}" }
-                              ] }
-                            ] },
-                            { "tag": "button", "if": "user.deleteAvailable", "attrs": { "class": "btn btn-outline-danger btn-sm mail-user-delete", "type": "submit", "name": "action", "value": "userDelete" }, "children": [
-                              { "tag": "span", "attrs": { "class": "fas fa-user-xmark", "aria-hidden": "true" } }, { "tag": "span", "text": "Retirar buzón" }
-                            ] }
-                          ] }
-                        ] }
-                      ] }
-                    ]
-                  },
+                  {"tag": "section", "attrs": {"class": "v-pane"}, "if": "configurationOptionsView", "children": [
+                  {"tag": "div", "attrs": {"class": "line deskHead"}, "children": [{"tag": "h1", "text": "${ui.Settings}"}]},
+                  {"tag": "div", "attrs": {"class": "v-options", "aria-label":"Opciones de usuario"}, "children": [
+                    {"tag": "section", "children": [
+                      {"tag": "h2", "children": [{"tag": "span", "attrs": {"class": "v-icon vi-grid", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Appearance}"}]},
+                      {"tag": "div", "attrs": {"class": "v-option"}, "children": [
+                        {"tag": "label", "attrs": {"class": "mail-theme-picker"}, "children": [
+                          {"tag": "span", "text": "Tema"},
+                          {"tag": "select", "attrs": {"class": "form-select form-select-sm mail-theme-choice", "aria-label": "${ui.Appearance}"}, "children": [{"tag": "option", "attrs": {"value": "blue"}, "text": "Azul corporativo"}, {"tag": "option", "attrs": {"value": "green"}, "text": "Verde"}]}
+                        ]},
+                        {"tag": "p", "attrs": {"id": "mail-theme-status", "role": "status"}, "text": "Ambos diseños tienen las mismas funciones."}
+                      ]}
+                    ]},
+                    {"tag": "section", "children": [
+                      {"tag": "h2", "children": [{"tag": "span", "attrs": {"class": "v-icon vi-edit", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.UserSignature}"}]},
+                      {"tag": "div", "attrs": {"class": "v-option"}, "children": [
+                        {"tag": "p", "if": "signatureSaved", "attrs": {"role": "status", "class": "text-success"}, "text": "Firma actualizada."},
+                        {"tag": "img", "if": "signatureAvailable", "attrs": {"class": "mail-signature-preview", "src": "${contextPath}/mail?action=signatureImage", "alt": "Tu firma de correo"}},
+                        {"tag": "form", "attrs": {"id": "mail-signature-form", "class": "mail-signature-form", "method": "post", "action": "${contextPath}/mail", "enctype": "multipart/form-data"}, "children": [
+                          {"tag": "input", "attrs": {"type": "hidden", "name": "csrf", "value": "${csrf}"}},
+                          {"tag": "input", "attrs": {"type": "hidden", "name": "action", "value": "signatureSave"}},
+                          {"tag": "label", "attrs": {"class": "outline line", "for": "mail-signature-file"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-plus", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.ChooseAnImage}"}]},
+                          {"tag": "input", "attrs": {"id": "mail-signature-file", "class": "v-file", "type": "file", "name": "signature", "accept": "image/png,image/jpeg", "required": "true"}},
+                          {"tag": "button", "attrs": {"class": "outline", "type": "submit"}, "text": "Guardar firma"}
+                        ]},
+                        {"tag": "form", "if": "signatureAvailable", "attrs": {"class": "mail-signature-delete", "method": "post", "action": "${contextPath}/mail"}, "children": [
+                          {"tag": "input", "attrs": {"type": "hidden", "name": "csrf", "value": "${csrf}"}},
+                          {"tag": "button", "attrs": {"class": "outline", "type": "submit", "name": "action", "value": "signatureDelete"}, "text": "Quitar firma"}
+                        ]},
+                        {"tag": "small", "text": "PNG o JPG de hasta 2 MiB y 2000 × 1000 píxeles."}
+                      ]}
+                    ]},
+                    {"tag": "section", "children": [
+                      {"tag": "h2", "children": [{"tag": "span", "attrs": {"class": "v-icon vi-shield", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Security}"}]},
+                      {"tag": "div", "attrs": {"class": "v-option"}, "children": [
+                        {"tag": "form", "attrs": {"class": "v-sms", "method": "post", "action": "${contextPath}/mail"}, "children": [
+                          {"tag": "input", "attrs": {"type": "hidden", "name": "csrf", "value": "${csrf}"}},
+                          {"tag": "label", "if": "smsAdminAvailable", "attrs": {"class": "form-check"}, "children": [
+                            {"tag": "input", "attrs": {"class": "form-check-input", "name": "smsEnabled", "type": "checkbox", "checked": "${smsAuthenticationEnabled}"}},
+                            {"tag": "span", "attrs": {"class": "form-check-label"}, "text": "Solicitar clave por SMS al iniciar sesión"}
+                          ]},
+                          {"tag": "p", "if": "smsAdminAvailable", "attrs": {"class": "text-muted", "hidden": "hidden"}, "text": "Si la desactivas, tu contraseña seguirá siendo necesaria, pero no se enviará una clave temporal por SMS."},
+                          {"tag": "p", "if": "smsAdminAvailable", "attrs": {"class": "hint"}, "text": "Deshabilitar esta opción reduce la seguridad de tu cuenta."},
+                          {"tag": "button", "if": "smsAdminAvailable", "attrs": {"class": "primary", "type": "submit", "name": "action", "value": "optionsSave"}, "text": "Guardar opciones"}
+                        ]}
+                      ]}
+                    ]}
+                  ]}
+                ]},
+                  {"tag": "section", "attrs": {"class": "v-pane"}, "if": "configurationUsersView", "children": [
+                  {"tag": "div", "attrs": {"class": "line deskHead"}, "children": [
+                    {"tag": "h1", "text": "${ui.Administration}"},
+                    {"tag": "button", "attrs": {"class": "primary right", "title": "${ui.AddUser}", "aria-label": "${ui.AddUser}", "data-target": "v-create-user", "data-do": "createRecord", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-plus", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.AddUser}"}]},
+                    {"tag": "button", "if": "identityOperationPending", "attrs": {"class": "icon", "title": "Comprobar actualización pendiente", "aria-label": "Comprobar actualización pendiente", "popovertarget": "v-check", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-clock", "aria-hidden": "true"}}]}
+                  ]},
+                  {"tag": "span", "if": "passwordReset", "attrs": {"class": "d-none mail-swal mail-swal-success", "title": "Contraseña restablecida"}, "text": "Contraseña temporal: ${temporaryPassword}. El usuario deberá cambiarla al ingresar."},
+                  {"tag": "span", "if": "userAdminNotice", "attrs": {"class": "d-none mail-swal mail-swal-success", "title": "Usuario actualizado"}, "text": "${userAdminMessage}"},
+                  {"tag": "form", "if": "identityOperationPending", "attrs": {"id": "v-check", "popover": "auto", "class": "v-pop", "method": "post", "action": "${contextPath}/mail"}, "children": [
+                    {"tag": "input", "attrs": {"type": "hidden", "name": "csrf", "value": "${csrf}"}},
+                    {"tag": "button", "attrs": {"class": "btn btn-outline-secondary btn-sm", "type": "submit", "name": "action", "value": "userStatus"}, "text": "Comprobar actualización pendiente"}
+                  ]},
+                  {"tag": "div", "attrs": {"class": "tools"}, "children": [
+                    {"tag": "label", "attrs": {"class": "search"}, "children": [
+                      {"tag": "span", "attrs": {"class": "v-icon vi-search", "aria-hidden": "true"}},
+                      {"tag": "input", "attrs": {"type": "search", "name": "directory", "id": "v-find", "aria-label": "Buscar", "placeholder": "${ui.SearchDirectory}"}}
+                    ]},
+                    {"tag": "button", "attrs": {"class": "outline show", "title": "${ui.Show}", "aria-label": "${ui.Show}", "data-do": "find", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-refresh", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Show}"}]},
+                    {"tag": "p", "attrs": {"class": "mail-user-summary"}, "text": "${configurationActiveUserCount} activos de ${configurationUserCount} usuarios"}
+                  ]},
+                  {"tag": "div", "attrs": {"class": "records", "id": "v-users"}, "children": [
+                    {"tag": "table", "children": [
+                      {"tag": "thead", "children": [
+                        {"tag": "tr", "children": [
+                          {"tag": "th", "attrs": {"scope": "col"}, "text": "Nombre"},
+                          {"tag": "th", "attrs": {"scope": "col"}, "text": "Usuario"},
+                          {"tag": "th", "attrs": {"scope": "col"}, "text": "${ui.Mail}"},
+                          {"tag": "th", "attrs": {"scope": "col"}, "text": "Sesión"},
+                          {"tag": "th", "attrs": {"scope": "col"}, "text": "Estado"},
+                          {"tag": "th", "attrs": {"scope": "col"}, "text": "Acciones"}
+                        ]}
+                      ]},
+                      {"tag": "tbody"}
+                    ]}
+                  ]},
+                  {"tag": "div", "attrs": {"class": "mail-admin-list"}, "children": [
+                    {"tag": "form", "attrs": {"class": "mail-admin-row mail-admin-user mail-admin-new mail-user-create", "method": "post", "action": "${contextPath}/mail", "id": "v-create-user", "hidden": "hidden"}, "children": [
+                      {"tag": "input", "attrs": {"type": "hidden", "name": "csrf", "value": "${csrf}"}},
+                      {"tag": "div", "attrs": {"class": "mail-user-create-heading"}, "children": [
+                        {"tag": "span", "attrs": {"class": "fas fa-user-plus", "aria-hidden": "true"}},
+                        {"tag": "div", "children": [{"tag": "strong", "text": "${ui.AddUser}"}, {"tag": "small", "text": "${configurationUserCreateDescription}"}]}
+                      ]},
+                      {"tag": "label", "children": [
+                        {"tag": "small", "text": "Usuario Linux"},
+                        {"tag": "input", "attrs": {"class": "form-control", "name": "user", "required": "true", "maxlength": "32", "pattern": "[a-z_][a-z0-9_.-]{0,31}", "placeholder": "jperez", "autocomplete": "off"}}
+                      ]},
+                      {"tag": "label", "children": [
+                        {"tag": "small", "text": "Nombre completo"},
+                        {"tag": "input", "attrs": {"class": "form-control", "name": "name", "required": "true", "maxlength": "200", "placeholder": "Juan Pérez"}}
+                      ]},
+                      {"tag": "label", "children": [
+                        {"tag": "small", "text": "${ui.Mail}"},
+                        {"tag": "input", "attrs": {"class": "form-control", "name": "email", "type": "email", "required": "true", "maxlength": "320", "placeholder": "jperez@empresa.com"}}
+                      ]},
+                      {"tag": "label", "children": [
+                        {"tag": "small", "text": "Sesión (minutos)"},
+                        {"tag": "input", "attrs": {"class": "form-control", "name": "sessionTimeoutMinutes", "type": "number", "value": "180", "min": "1", "max": "10080", "required": "true"}}
+                      ]},
+                      {"tag": "div", "attrs": {"class": "mail-admin-actions"}, "children": [
+                        {"tag": "button", "attrs": {"class": "btn btn-primary", "type": "submit", "name": "action", "value": "userCreate"}, "children": [{"tag": "span", "attrs": {"class": "fas fa-user-plus", "aria-hidden": "true"}}, {"tag": "span", "text": "Crear usuario"}]}
+                      ]}
+                    ]},
+                    {"tag": "form", "each": "configurationUsers", "as": "user", "attrs": {"class": "mail-admin-row mail-admin-user", "method": "post", "action": "${contextPath}/mail"}, "children": [
+                      {"tag": "input", "attrs": {"type": "hidden", "name": "csrf", "value": "${csrf}"}},
+                      {"tag": "input", "attrs": {"type": "hidden", "name": "user", "value": "${user.id}"}},
+                      {"tag": "input", "attrs": {"type": "hidden", "name": "enabled", "value": "${user.enabled}"}},
+                      {"tag": "label", "children": [{"tag": "small", "text": "Usuario"}, {"tag": "strong", "text": "${user.id}"}]},
+                      {"tag": "label", "children": [{"tag": "small", "text": "Nombre"}, {"tag": "input", "attrs": {"class": "form-control", "name": "name", "value": "${user.name}", "maxlength": "200"}}]},
+                      {"tag": "label", "children": [{"tag": "small", "text": "${ui.Mail}"}, {"tag": "input", "attrs": {"class": "form-control", "name": "email", "type": "email", "value": "${user.email}", "maxlength": "320"}}]},
+                      {"tag": "label", "children": [
+                        {"tag": "small", "text": "Sesión (minutos)"},
+                        {"tag": "input", "attrs": {"class": "form-control", "name": "sessionTimeoutMinutes", "type": "number", "value": "${user.sessionTimeoutMinutes}", "required": "true"}}
+                      ]},
+                      {"tag": "label", "if": "smsAdminAvailable", "children": [
+                        {"tag": "small", "text": "Teléfono"},
+                        {"tag": "input", "attrs": {"class": "form-control", "name": "phone", "type": "tel", "inputmode": "tel", "autocomplete": "tel", "value": "${user.phone}", "placeholder": "+525512345678", "pattern": "\\+[1-9][0-9]{7,14}", "maxlength": "16"}}
+                      ]},
+                      {"tag": "span", "attrs": {"class": "mail-admin-status"}, "text": "${user.status}"},
+                      {"tag": "div", "attrs": {"class": "mail-admin-actions"}, "children": [
+                        {"tag": "button", "if": "user.identityLinked", "attrs": {"class": "btn btn-primary btn-sm", "type": "submit", "name": "action", "value": "userSave"}, "text": "Guardar"},
+                        {"tag": "button", "if": "user.identityLinked", "attrs": {"class": "btn btn-outline-secondary btn-sm", "type": "submit", "name": "action", "value": "userToggle"}, "text": "${user.toggleLabel}"},
+                        {"tag": "button", "if": "user.identityLinked", "attrs": {"class": "btn btn-outline-warning btn-sm mail-password-reset", "type": "submit", "name": "action", "value": "userReset"}, "text": "Restablecer contraseña"},
+                        {"tag": "button", "if": "user.centralIdentity", "attrs": {"class": "btn btn-outline-secondary btn-sm", "type": "submit", "name": "action", "value": "userGrant"}, "text": "Conceder acceso a esta aplicación"},
+                        {"tag": "button", "if": "smsAdminAvailable", "attrs": {"class": "btn btn-outline-success btn-sm", "type": "submit", "name": "action", "value": "userSafeList"}, "text": "Agregar a Global Safe List"},
+                        {"tag": "span", "if": "user.safeListed", "attrs": {"class": "mail-admin-status mail-safe-list-status"}, "text": "En Global Safe List"},
+                        {"tag": "label", "if": "user.deleteAvailable", "attrs": {"class": "mail-user-delete-target"}, "children": [
+                          {"tag": "small", "text": "Cuenta genérica de revisión"},
+                          {"tag": "select", "attrs": {"class": "form-select form-select-sm", "name": "destination"}, "children": [
+                            {"tag": "option", "attrs": {"value": ""}, "text": "Seleccionar cuenta…"},
+                            {"tag": "option", "each": "user.deleteTargets", "as": "target", "attrs": {"value": "${target.value}"}, "text": "${target.label}"}
+                          ]}
+                        ]},
+                        {"tag": "button", "if": "user.deleteAvailable", "attrs": {"class": "btn btn-outline-danger btn-sm mail-user-delete", "type": "submit", "name": "action", "value": "userDelete"}, "children": [{"tag": "span", "attrs": {"class": "fas fa-user-xmark", "aria-hidden": "true"}}, {"tag": "span", "text": "Retirar buzón"}]}
+                      ]}
+                    ]}
+                  ]},
+                  {"tag": "footer", "attrs": {"class": "pager"}, "children": [
+                    {"tag": "span", "attrs": {"class": "v-range"}, "text": ""},
+                    {"tag": "button", "attrs": {"class": "icon right", "title": "Anterior", "aria-label": "Anterior", "data-do": "vprev", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-left", "aria-hidden": "true"}}]},
+                    {"tag": "strong", "attrs": {"class": "active"}, "text": "1"},
+                    {"tag": "button", "attrs": {"class": "icon", "title": "Siguiente", "aria-label": "Siguiente", "data-do": "vnext", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-right", "aria-hidden": "true"}}]}
+                  ]},
+                  {"tag": "dialog", "attrs": {"class": "v-dialog", "id": "v-record", "aria-label": "${ui.Edit}"}, "children": [
+                    {"tag": "div", "attrs": {"class": "line"}, "children": [
+                      {"tag": "h2", "text": "${ui.Edit}"},
+                      {"tag": "button", "attrs": {"class": "icon right", "title": "Cerrar", "aria-label": "Cerrar", "data-do": "close", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-close", "aria-hidden": "true"}}]}
+                    ]},
+                    {"tag": "div", "attrs": {"class": "v-form"}},
+                    {"tag": "button", "attrs": {"type": "button", "class": "outline v-cancel", "data-do": "close"}, "text": "${ui.Cancel}"}
+                  ]}
+                ]},
                   {
                     "tag": "section",
                     "if": "configurationContactsView",
@@ -1718,16 +1598,16 @@
                     "children": [
                       { "tag": "header", "attrs": { "class": "card-header mail-panel-header" }, "children": [
                         { "tag": "div", "children": [
-                          { "tag": "small", "attrs": { "class": "mail-eyebrow" }, "text": "Configuración" },
-                          { "tag": "h1", "attrs": { "class": "mail-panel-title" }, "text": "Contactos" }
+                          { "tag": "small", "attrs": { "class": "mail-eyebrow" }, "text": "${ui.Settings}" },
+                          { "tag": "h1", "attrs": { "class": "mail-panel-title" }, "text": "${ui.Contacts}" }
                         ] },
-                        { "tag": "a", "attrs": { "class": "btn btn-outline-secondary btn-sm", "href": "${contextPath}/mail" }, "text": "Volver al correo" }
+                        { "tag": "a", "attrs": { "class": "btn btn-outline-secondary btn-sm", "href": "${contextPath}/mail" }, "text": "${ui.BackToMail}" }
                       ] },
                       { "tag": "form", "attrs": { "class": "mail-admin-row mail-admin-contact mail-admin-new", "method": "post", "action": "${contextPath}/mail" }, "children": [
                         { "tag": "input", "attrs": { "type": "hidden", "name": "csrf", "value": "${csrf}" } },
                         { "tag": "input", "attrs": { "type": "hidden", "name": "id", "value": "" } },
                         { "tag": "label", "children": [{ "tag": "small", "text": "Nombre" }, { "tag": "input", "attrs": { "class": "form-control", "name": "name", "maxlength": "200", "required": "true" } }] },
-                        { "tag": "label", "children": [{ "tag": "small", "text": "Correo" }, { "tag": "input", "attrs": { "class": "form-control", "name": "email", "type": "email", "maxlength": "320", "required": "true" } }] },
+                        { "tag": "label", "children": [{ "tag": "small", "text": "${ui.Mail}" }, { "tag": "input", "attrs": { "class": "form-control", "name": "email", "type": "email", "maxlength": "320", "required": "true" } }] },
                         { "tag": "label", "if": "configurationAdminAvailable", "children": [{ "tag": "small", "text": "Usuario propietario" }, { "tag": "input", "attrs": { "class": "form-control", "name": "owner" } }] },
                         { "tag": "label", "if": "configurationAdminAvailable", "children": [{ "tag": "small", "text": "Grupos (IDs)" }, { "tag": "input", "attrs": { "class": "form-control", "name": "group", "placeholder": "2, 3" } }] },
                         { "tag": "button", "attrs": { "class": "btn btn-primary btn-sm", "type": "submit", "name": "action", "value": "contactSave" }, "text": "Agregar contacto" }
@@ -1737,7 +1617,7 @@
                           { "tag": "input", "attrs": { "type": "hidden", "name": "csrf", "value": "${csrf}" } },
                           { "tag": "input", "attrs": { "type": "hidden", "name": "id", "value": "${contact.id}" } },
                           { "tag": "label", "children": [{ "tag": "small", "text": "Nombre" }, { "tag": "input", "attrs": { "class": "form-control", "name": "name", "value": "${contact.name}", "maxlength": "200", "required": "true" } }] },
-                          { "tag": "label", "children": [{ "tag": "small", "text": "Correo" }, { "tag": "input", "attrs": { "class": "form-control", "name": "email", "type": "email", "value": "${contact.email}", "maxlength": "320", "required": "true" } }] },
+                          { "tag": "label", "children": [{ "tag": "small", "text": "${ui.Mail}" }, { "tag": "input", "attrs": { "class": "form-control", "name": "email", "type": "email", "value": "${contact.email}", "maxlength": "320", "required": "true" } }] },
                           { "tag": "label", "if": "configurationAdminAvailable", "children": [{ "tag": "small", "text": "Usuario propietario" }, { "tag": "input", "attrs": { "class": "form-control", "name": "owner", "value": "${contact.owner}" } }] },
                           { "tag": "label", "if": "configurationAdminAvailable", "children": [{ "tag": "small", "text": "Grupos (IDs)" }, { "tag": "input", "attrs": { "class": "form-control", "name": "group", "value": "${contact.group}", "placeholder": "2, 3" } }] },
                           { "tag": "div", "attrs": { "class": "mail-admin-actions" }, "children": [
@@ -1766,12 +1646,12 @@
                         { "tag": "input", "if": "composeAttachmentsAvailable", "attrs": { "type": "hidden", "name": "sourceFolder", "value": "${composeSourceFolder}" } },
                         { "tag": "input", "if": "composeAttachmentsAvailable", "attrs": { "type": "hidden", "name": "sourceUid", "value": "${composeSourceUid}" } },
                         { "tag": "div", "attrs": { "class": "mail-recipient-field" }, "children": [
-                          { "tag": "label", "attrs": { "class": "form-label", "for": "mail-compose-to" }, "text": "Para" },
+                          { "tag": "label", "attrs": { "class": "form-label", "for": "mail-compose-to" }, "text": "${ui.To}" },
                           { "tag": "div", "attrs": { "class": "mail-recipient-control" }, "children": [
                             { "tag": "input", "attrs": { "class": "form-control mail-recipient-input", "id": "mail-compose-to", "name": "to", "type": "text", "value": "${composeTo}", "placeholder": "destinatario@dominio.com", "required": "true", "autocomplete": "off" } },
                             { "tag": "button", "attrs": { "class": "btn btn-outline-secondary mail-contact-open", "type": "button", "data-contact-target": "mail-compose-to", "aria-controls": "mail-contact-picker", "aria-expanded": "false", "title": "Seleccionar contactos para Para" }, "children": [
                               { "tag": "span", "attrs": { "class": "fas fa-address-book", "aria-hidden": "true" } },
-                              { "tag": "span", "text": "Contactos" }
+                              { "tag": "span", "text": "${ui.Contacts}" }
                             ] }
                           ] }
                         ] },
@@ -1781,7 +1661,7 @@
                             { "tag": "input", "attrs": { "class": "form-control mail-recipient-input", "id": "mail-compose-cc", "name": "cc", "type": "text", "value": "${composeCc}", "placeholder": "Con copia", "autocomplete": "off" } },
                             { "tag": "button", "attrs": { "class": "btn btn-outline-secondary mail-contact-open", "type": "button", "data-contact-target": "mail-compose-cc", "aria-controls": "mail-contact-picker", "aria-expanded": "false", "title": "Seleccionar contactos para CC" }, "children": [
                               { "tag": "span", "attrs": { "class": "fas fa-address-book", "aria-hidden": "true" } },
-                              { "tag": "span", "text": "Contactos" }
+                              { "tag": "span", "text": "${ui.Contacts}" }
                             ] }
                           ] }
                         ] },
@@ -1791,13 +1671,13 @@
                             { "tag": "input", "attrs": { "class": "form-control mail-recipient-input", "id": "mail-compose-bcc", "name": "bcc", "type": "text", "value": "${composeBcc}", "placeholder": "Con copia oculta", "autocomplete": "off" } },
                             { "tag": "button", "attrs": { "class": "btn btn-outline-secondary mail-contact-open", "type": "button", "data-contact-target": "mail-compose-bcc", "aria-controls": "mail-contact-picker", "aria-expanded": "false", "title": "Seleccionar contactos para CCO" }, "children": [
                               { "tag": "span", "attrs": { "class": "fas fa-address-book", "aria-hidden": "true" } },
-                              { "tag": "span", "text": "Contactos" }
+                              { "tag": "span", "text": "${ui.Contacts}" }
                             ] }
                           ] }
                         ] },
                         { "tag": "section", "attrs": { "class": "mail-contact-picker", "id": "mail-contact-picker", "aria-label": "Directorio de contactos" }, "children": [
                           { "tag": "header", "attrs": { "class": "mail-contact-picker-header" }, "children": [
-                            { "tag": "strong", "text": "Contactos" },
+                            { "tag": "strong", "text": "${ui.Contacts}" },
                             { "tag": "input", "attrs": { "class": "form-control form-control-sm", "id": "mail-contact-search", "type": "search", "placeholder": "Buscar contacto", "aria-label": "Buscar contacto" } },
                             { "tag": "button", "attrs": { "class": "btn btn-sm btn-light", "id": "mail-contact-close", "type": "button", "title": "Cerrar contactos" }, "children": [{ "tag": "span", "attrs": { "class": "fas fa-times", "aria-hidden": "true" } }] }
                           ] },
@@ -1809,7 +1689,7 @@
                             ] }
                           ] }
                         ] },
-                        { "tag": "label", "attrs": { "class": "form-label", "for": "mail-compose-subject" }, "text": "Asunto" },
+                        { "tag": "label", "attrs": { "class": "form-label", "for": "mail-compose-subject" }, "text": "${ui.Subject}" },
                         { "tag": "input", "attrs": { "class": "form-control", "id": "mail-compose-subject", "name": "subject", "type": "text", "value": "${composeSubject}", "maxlength": "200" } },
                         { "tag": "div", "attrs": { "class": "mail-md-toolbar", "role": "toolbar", "aria-label": "Editor del mensaje" }, "children": [
                           { "tag": "button", "attrs": { "class": "btn btn-sm btn-light", "type": "button", "data-md": "bold", "title": "Negritas" }, "children": [{ "tag": "span", "attrs": { "class": "fas fa-bold", "aria-hidden": "true" } }] },
@@ -1865,186 +1745,270 @@
                       ] }
                     ]
                   },
-                  {
-                    "tag": "section",
-                    "if": "mailboxView",
-                    "attrs": { "class": "card mail-panel", "id": "mail-list-panel" },
-                    "children": [
-                      {
-                        "tag": "header",
-                        "attrs": { "class": "card-header mail-panel-header" },
-                        "children": [
-                          { "tag": "div", "children": [
-                            { "tag": "small", "attrs": { "class": "mail-eyebrow" }, "text": "Buzón" },
-                            { "tag": "h1", "attrs": { "class": "mail-panel-title" }, "text": "${folderLabel}" }
-                          ] },
-                          { "tag": "div", "attrs": { "class": "mail-header-actions" }, "children": [
-                            { "tag": "form", "attrs": { "class": "mail-search-form", "method": "get", "role": "search" }, "children": [
-                              { "tag": "input", "attrs": { "type": "hidden", "name": "folder", "value": "${selectedFolder}" } },
-                              { "tag": "input", "attrs": { "type": "hidden", "name": "size", "value": "${pageSize}" } },
-                              { "tag": "div", "attrs": {"class": "gm-search-field"}, "children": [{ "tag": "input", "attrs": { "class": "form-control form-control-sm", "name": "q", "type": "search", "value": "${query}", "maxlength": "100", "placeholder": "Buscar correos", "aria-label": "Buscar correos" } }, {"tag": "button", "attrs": {"class": "gm-search-clear", "type": "button", "aria-label": "Limpiar búsqueda", "title": "Limpiar búsqueda"}, "children": [{"tag": "span", "attrs": {"class": "gm-icon gm-icon-close", "aria-hidden": "true"}}]}] },
-                              { "tag": "button", "attrs": { "class": "btn btn-primary btn-sm", "type": "submit", "title": "Buscar" }, "children": [
-                                { "tag": "span", "attrs": { "class": "fas fa-search", "aria-hidden": "true" } }
-                              ] }
-                            ] },
-                            { "tag": "a", "attrs": { "class": "btn btn-outline-primary btn-sm mail-toolbar-action", "href": "${refreshHref}" }, "children": [
-                              { "tag": "span", "attrs": { "class": "fas fa-sync-alt", "aria-hidden": "true" } },
-                              { "tag": "span", "text": "Actualizar" }
-                            ] }
-                          ] }
-                        ]
-                      },
-                      { "tag": "span", "if": "sendNotice", "attrs": { "class": "d-none mail-swal mail-swal-success", "title": "Mensaje enviado" }, "text": "El correo se envió correctamente." },
-                      { "tag": "p", "if": "empty", "attrs": { "class": "mail-empty text-muted" }, "text": "${emptyText}" },
-                      {
-                        "tag": "form",
-                        "if": "hasMessages",
-                        "attrs": { "class": "mail-bulk-form", "id": "mail-bulk-form", "method": "post", "action": "${contextPath}/mail" },
-                        "children": [
-                          { "tag": "input", "attrs": { "type": "hidden", "name": "action", "value": "messageDelete" } },
-                          { "tag": "input", "attrs": { "type": "hidden", "name": "csrf", "value": "${csrf}" } },
-                          { "tag": "input", "attrs": { "type": "hidden", "name": "folder", "value": "${selectedFolder}" } },
-                          { "tag": "input", "attrs": { "type": "hidden", "name": "q", "value": "${query}" } },
-                          { "tag": "input", "attrs": { "type": "hidden", "name": "page", "value": "${page}" } },
-                          { "tag": "input", "attrs": { "type": "hidden", "name": "size", "value": "${pageSize}" } },
-                          { "tag": "div", "attrs": { "class": "mail-bulk-toolbar" }, "children": [
-                            { "tag": "input", "attrs": { "class": "form-check-input", "id": "mail-select-all", "type": "checkbox" } },
-                            { "tag": "label", "attrs": { "for": "mail-select-all" }, "text": "Seleccionar todos" }
-                          ] },
-                          { "tag": "div", "attrs": { "class": "list-group list-group-flush" }, "children": [
-                          {
-                            "tag": "div",
-                            "each": "messages",
-                            "as": "message",
-                            "attrs": { "class": "list-group-item mail-message-row ${message.stateClass}", "draggable": "true", "data-folder": "${message.folder}", "data-message-uid": "${message.uid}" },
-                            "children": [
-                              { "tag": "input", "attrs": { "class": "form-check-input mail-message-select", "type": "checkbox", "name": "uid", "value": "${message.uid}", "aria-label": "Seleccionar mensaje" } },
-                              { "tag": "a", "attrs": { "class": "mail-message-link", "href": "${message.href}" }, "children": [
-                                { "tag": "span", "attrs": { "class": "mail-message-icon fas ${message.icon}", "aria-hidden": "true" } },
-                                { "tag": "div", "attrs": { "class": "mail-message-copy" }, "children": [
-                                  { "tag": "div", "attrs": { "class": "mail-message-meta" }, "children": [
-                                    { "tag": "strong", "attrs": { "class": "mail-contact-source", "data-contact-email": "${message.contactEmail}", "aria-label": "${message.contactName}", "title": "${message.addressTitle}" }, "text": "${message.from}" },
-                                    { "tag": "time", "attrs": { "class": "text-muted" }, "text": "${message.sent}" },
-                                    { "tag": "span", "attrs": { "class": "mail-message-state ${message.stateClass}" }, "text": "${message.state}" }
-                                  ] },
-                                  { "tag": "span", "attrs": { "class": "mail-subject" }, "text": "${message.subject}" }
-                                ] }
-                              ] }
-                            ]
-                          }
-                          ] }
-                        ]
-                      }
-                    ]
-                  },
-                  {
-                    "tag": "section",
-                    "if": "messageView",
-                    "attrs": { "class": "card mail-panel", "id": "mail-reader-panel" },
-                    "children": [
-                      {
-                        "tag": "header",
-                        "attrs": { "class": "card-header mail-panel-header" },
-                        "children": [
-                          { "tag": "a", "attrs": { "class": "btn btn-outline-primary btn-sm mail-toolbar-action", "href": "${folderHref}" }, "children": [
-                            { "tag": "span", "attrs": { "class": "fas fa-chevron-left", "aria-hidden": "true" } },
-                            { "tag": "span", "text": "${folderLabel}" }
-                          ] },
-                          { "tag": "small", "attrs": { "class": "text-muted" }, "text": "${sent}" }
-                        ]
-                      },
-                      {
-                        "tag": "div",
-                        "attrs": { "class": "card-body mail-message" },
-                        "children": [
-                          { "tag": "h1", "attrs": { "class": "mail-message-title" }, "text": "${subject}" },
-                          { "tag": "dl", "attrs": { "class": "mail-headers" }, "children": [
-                            { "tag": "dt", "text": "De" }, { "tag": "dd", "attrs": { "class": "mail-contact-source", "data-contact-email": "${contactEmail}", "aria-label": "${contactName}", "title": "${contactEmail}\nClick derecho para ver acciones" }, "text": "${from}" },
-                            { "tag": "dt", "text": "Para" }, { "tag": "dd", "text": "${to}" },
-                            { "tag": "dt", "text": "CC" }, { "tag": "dd", "text": "${cc}" }
-                          ] },
-                          { "tag": "details", "attrs": { "class": "mb-3", "id": "mail-message-headers" }, "children": [
-                            { "tag": "summary", "attrs": { "class": "btn btn-sm btn-outline-secondary" }, "text": "Ver encabezados" },
-                            { "tag": "pre", "attrs": { "class": "mail-body" }, "text": "${messageHeaders}" }
-                          ] },
-                          { "tag": "nav", "attrs": { "class": "mail-message-actions", "aria-label": "Acciones del mensaje" }, "children": [
-                            { "tag": "a", "attrs": { "class": "btn btn-sm btn-outline-primary", "href": "${replyHref}" }, "children": [
-                              { "tag": "span", "attrs": { "class": "fas fa-reply", "aria-hidden": "true" } }, { "tag": "span", "text": "Responder" }
-                            ] },
-                            { "tag": "a", "attrs": { "class": "btn btn-sm btn-outline-primary", "href": "${replyAllHref}" }, "children": [
-                              { "tag": "span", "attrs": { "class": "fas fa-reply-all", "aria-hidden": "true" } }, { "tag": "span", "text": "Responder a todos" }
-                            ] },
-                            { "tag": "a", "attrs": { "class": "btn btn-sm btn-outline-primary", "href": "${forwardHref}" }, "children": [
-                              { "tag": "span", "attrs": { "class": "fas fa-share", "aria-hidden": "true" } }, { "tag": "span", "text": "Reenviar" }
-                            ] },
-                            { "tag": "a", "attrs": { "class": "btn btn-sm btn-outline-secondary", "id": "mail-print-message", "href": "${printHref}", "target": "_blank", "rel": "noopener noreferrer" }, "children": [
-                              { "tag": "span", "attrs": { "class": "fas fa-print", "aria-hidden": "true" } }, { "tag": "span", "text": "Imprimir" }
-                            ] },
-                            { "tag": "a", "if": "filterFromAvailable", "attrs": { "class": "btn btn-sm btn-outline-secondary", "href": "${filterHref}" }, "children": [
-                              { "tag": "span", "attrs": { "class": "fas fa-filter", "aria-hidden": "true" } }, { "tag": "span", "text": "Crear filtro" }
-                            ] },
-                            { "tag": "form", "attrs": { "class": "mail-message-delete-form", "method": "post", "action": "${contextPath}/mail" }, "children": [
-                              { "tag": "input", "attrs": { "type": "hidden", "name": "action", "value": "messageDelete" } },
-                              { "tag": "input", "attrs": { "type": "hidden", "name": "csrf", "value": "${csrf}" } },
-                              { "tag": "input", "attrs": { "type": "hidden", "name": "folder", "value": "${selectedFolder}" } },
-                              { "tag": "input", "attrs": { "type": "hidden", "name": "uid", "value": "${messageUid}" } },
-                              { "tag": "button", "attrs": { "class": "btn btn-sm btn-outline-danger", "type": "submit" }, "children": [
-                                { "tag": "span", "attrs": { "class": "fas fa-trash-alt", "aria-hidden": "true" } }, { "tag": "span", "text": "Eliminar" }
-                              ] }
-                            ] }
-                          ] },
-                          { "tag": "section", "if": "invitationAvailable", "attrs": { "class": "mail-invitation", "aria-label": "Invitación de calendario" }, "children": [
-                            { "tag": "div", "attrs": { "class": "mail-invitation-date", "aria-hidden": "true" }, "children": [
-                              { "tag": "span", "attrs": { "class": "fas fa-calendar-check" } }
-                            ] },
-                            { "tag": "div", "attrs": { "class": "mail-invitation-copy" }, "children": [
-                              { "tag": "p", "attrs": { "class": "mail-eyebrow" }, "text": "Invitación de calendario" },
-                              { "tag": "h2", "attrs": { "id": "mail-invitation-title" }, "text": "${invitationTitle}" },
-                              { "tag": "dl", "children": [
-                                { "tag": "dt", "text": "Cuándo" }, { "tag": "dd", "text": "${invitationStart} — ${invitationEnd}" },
-                                { "tag": "dt", "text": "Dónde" }, { "tag": "dd", "text": "${invitationLocation}" },
-                                { "tag": "dt", "text": "Organiza" }, { "tag": "dd", "text": "${invitationOrganizer}" },
-                                { "tag": "dt", "text": "Invitados" }, { "tag": "dd", "text": "${invitationAttendees}" },
-                                { "tag": "dt", "text": "Zona horaria" }, { "tag": "dd", "text": "${invitationTimezone}" },
-                                { "tag": "dt", "text": "Estado" }, { "tag": "dd", "text": "${invitationStatus}" },
-                                { "tag": "dt", "text": "Método" }, { "tag": "dd", "text": "${invitationMethod}" },
-                                { "tag": "dt", "text": "Secuencia" }, { "tag": "dd", "text": "${invitationSequence}" },
-                                { "tag": "dt", "text": "Identificador" }, { "tag": "dd", "text": "${invitationEventUid}" }
-                              ] },
-                              { "tag": "p", "if": "invitationDescriptionAvailable", "attrs": { "class": "mail-invitation-description" }, "text": "${invitationDescription}" },
-                              { "tag": "a", "if": "invitationLinkAvailable", "attrs": { "class": "mail-invitation-link", "href": "${invitationLink}" }, "text": "${invitationLink}" },
-                              { "tag": "p", "if": "invitationCancelled", "attrs": { "class": "mail-invitation-alert" }, "text": "El organizador canceló este evento." },
-                              { "tag": "p", "if": "invitationCannotReply", "attrs": { "class": "mail-invitation-alert" }, "text": "No se habilitó la respuesta automática porque no pudimos verificar al organizador o esta cuenta no aparece como invitada." },
-                              { "tag": "p", "if": "invitationReplyNotice", "attrs": { "class": "mail-invitation-status" }, "text": "${invitationReplyLabel}" },
-                              { "tag": "p", "if": "invitationSyncFailed", "attrs": { "class": "mail-invitation-alert" }, "text": "La respuesta fue enviada, pero no pudo sincronizarse con el calendario externo." },
-                              { "tag": "form", "if": "invitationCanReply", "attrs": { "class": "mail-invitation-actions", "method": "post", "action": "${contextPath}/mail" }, "children": [
-                                { "tag": "input", "attrs": { "type": "hidden", "name": "csrf", "value": "${csrf}" } },
-                                { "tag": "input", "attrs": { "type": "hidden", "name": "action", "value": "inviteReply" } },
-                                { "tag": "input", "attrs": { "type": "hidden", "name": "folder", "value": "${invitationFolder}" } },
-                                { "tag": "input", "attrs": { "type": "hidden", "name": "uid", "value": "${invitationUid}" } },
-                                { "tag": "button", "attrs": { "class": "btn btn-success btn-sm", "type": "submit", "name": "status", "value": "accepted" }, "text": "Aceptar" },
-                                { "tag": "button", "attrs": { "class": "btn btn-outline-secondary btn-sm", "type": "submit", "name": "status", "value": "tentative" }, "text": "Tal vez" },
-                                { "tag": "button", "attrs": { "class": "btn btn-outline-danger btn-sm", "type": "submit", "name": "status", "value": "declined" }, "text": "Rechazar" }
-                              ] }
-                            ] }
-                          ] },
-                          { "tag": "section", "if": "attachmentsAvailable", "attrs": { "class": "mail-attachments", "aria-label": "Archivos adjuntos" }, "children": [
-                            { "tag": "strong", "text": "Archivos adjuntos" },
-                            { "tag": "a", "each": "attachments", "as": "attachment", "attrs": { "class": "mail-attachment", "href": "${attachment.href}", "title": "Descargar ${attachment.name}" }, "children": [
-                              { "tag": "span", "attrs": { "class": "fas fa-download", "aria-hidden": "true" } },
-                              { "tag": "span", "text": "${attachment.name}" }, { "tag": "small", "text": "${attachment.size}" }
-                            ] }
-                          ] },
-                          { "tag": "pre", "if": "mailText", "attrs": { "class": "mail-body" }, "text": "${body}" },
-                          { "tag": "iframe", "if": "mailHtml", "attrs": { "class": "mail-html-body", "sandbox": "allow-popups allow-popups-to-escape-sandbox", "referrerpolicy": "no-referrer", "title": "Contenido HTML del correo", "src": "${htmlContentHref}" } },
-                          { "tag": "details", "if": "originalHtmlAvailable", "attrs": { "class": "mt-3" }, "children": [
-                            { "tag": "summary", "attrs": { "class": "btn btn-sm btn-outline-secondary" }, "text": "Ver HTML original" },
-                            { "tag": "pre", "attrs": { "class": "mail-body" }, "text": "${originalHtml}" }
-                          ] }
-                        ]
-                      }
-                    ]
-                  },
+                  {"tag": "section", "if": "mailboxView", "attrs": {"class": "pool", "id": "mail-list-panel", "data-load-details":"${loadDetails}", "data-unread":"${previewUnread}", "data-date":"${shortDate}", "data-folder": "${selectedFolder}", "data-csrf": "${csrf}", "data-archive": "${archiveFolder}"}, "children": [
+                {"tag": "form", "attrs": {"class": "tools", "method": "get", "action": "${contextPath}/mail", "id": "v-search"}, "children": [
+                  {"tag": "input", "attrs": {"type": "hidden", "name": "folder", "value": "${selectedFolder}"}},
+                  {"tag": "button", "attrs": {"class": "icon", "title": "${ui.ShowFolders}", "aria-label": "${ui.ShowFolders}", "data-do": "collapse", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-menu", "aria-hidden": "true"}}]},
+                  {"tag": "button", "attrs": {"class": "title", "title": "${folderLabel}", "aria-label": "${folderLabel}", "data-do": "folders", "type": "button"}, "children": [{"tag": "span", "text": "${folderLabel}"}, {"tag": "span", "attrs": {"class": "v-icon vi-down", "aria-hidden": "true"}}]},
+                  {"tag": "a", "attrs": {"class": "primary compact-compose", "title": "${ui.Compose}", "aria-label": "${ui.Compose}", "href": "${contextPath}/mail?action=compose"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-edit", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Compose}"}]},
+                  {"tag": "label", "attrs": {"class": "search"}, "children": [
+                    {"tag": "span", "attrs": {"class": "v-icon vi-search", "aria-hidden": "true"}},
+                    {"tag": "input", "attrs": {"type": "search", "name": "q", "value": "${query}", "placeholder": "Buscar en ${folderLabel}", "aria-label": "Buscar en la carpeta", "id": "q"}}
+                  ]},
+                  {"tag": "button", "attrs": {"class": "outline show", "title": "${ui.Show}", "aria-label": "${ui.Show}", "type": "submit", "data-do": "show"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-refresh", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Show}"}]},
+                  {"tag": "button", "attrs": {"class": "outline", "title": "${ui.Filters}", "aria-label": "${ui.Filters}", "data-do": "filter", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-filter", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Filters}"}]},
+                  {"tag": "button", "attrs": {"class": "outline", "title": "${ui.Columns}", "aria-label": "${ui.Columns}", "data-do": "columns", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-columns", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Columns}"}]},
+                  {"tag": "dialog", "attrs": {"class": "v-dialog", "id": "v-filter", "aria-label": "${ui.InboxFilters}"}, "children": [
+                    {"tag": "div", "attrs": {"class": "line"}, "children": [
+                      {"tag": "h2", "text": "${ui.InboxFilters}"},
+                      {"tag": "button", "attrs": {"class": "icon right", "title": "Cerrar", "aria-label": "Cerrar", "data-do": "close", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-close", "aria-hidden": "true"}}]}
+                    ]},
+                    {"tag": "p", "attrs": {"class": "hint"}, "text": "${ui.EveryField}"},
+                    {"tag": "div", "attrs": {"class": "fieldGrid"}, "children": [
+                      {"tag": "label", "children": [{"tag": "span", "text": "${ui.Sender}"}, {"tag": "input", "attrs": {"type": "search", "name": "matchFrom", "maxlength": "100", "placeholder": "${ui.NameOrEmail}"}}]},
+                      {"tag": "label", "children": [{"tag": "span", "text": "${ui.To}"}, {"tag": "input", "attrs": {"type": "search", "name": "matchTo", "maxlength": "100", "placeholder": "${ui.NameOrEmail}"}}]},
+                      {"tag": "label", "children": [{"tag": "span", "text": "${ui.Cc}"}, {"tag": "input", "attrs": {"type": "search", "name": "matchCc", "maxlength": "100", "placeholder": "${ui.NameOrEmail}"}}]},
+                      {"tag": "label", "children": [{"tag": "span", "text": "${ui.Bcc}"}, {"tag": "input", "attrs": {"type": "search", "name": "matchBcc", "maxlength": "100", "placeholder": "${ui.NameOrEmail}"}}]},
+                      {"tag": "label", "children": [{"tag": "span", "text": "${ui.Subject}"}, {"tag": "input", "attrs": {"type": "search", "name": "matchSubject", "maxlength": "100", "placeholder": "${ui.SubjectKeywords}"}}]},
+                      {"tag": "label", "children": [{"tag": "span", "text": "${ui.Body}"}, {"tag": "input", "attrs": {"type": "search", "name": "matchBody", "maxlength": "100", "placeholder": "${ui.MessageText}"}}]}
+                    ]},
+                    {"tag": "div", "attrs": {"class": "line conditions"}, "children": [
+                      {"tag": "label", "children": [
+                        {"tag": "span", "text": "${ui.Reading}"},
+                        {"tag": "select", "attrs": {"name": "status"}, "children": [
+                          {"tag": "option", "attrs": {"value": ""}, "text": "Todos"},
+                          {"tag": "option", "attrs": {"value": "unread"}, "text": "${ui.UnreadOnly}"},
+                          {"tag": "option", "attrs": {"value": "read"}, "text": "${ui.ReadOnlyMessages}"}
+                        ]}
+                      ]},
+                      {"tag": "label", "children": [{"tag": "input", "attrs": {"type": "checkbox", "name": "files", "value": "1"}}, {"tag": "span", "text": "${ui.WithAttachments}"}]},
+                      {"tag": "label", "children": [{"tag": "input", "attrs": {"type": "checkbox", "name": "star", "value": "1"}}, {"tag": "span", "text": "${ui.Starred}"}]}
+                    ]},
+                    {"tag": "div", "attrs": {"class": "fieldGrid"}, "children": [
+                      {"tag": "label", "children": [{"tag": "span", "text": "Desde"}, {"tag": "input", "attrs": {"type": "date", "name": "since"}}]},
+                      {"tag": "label", "children": [{"tag": "span", "text": "Hasta"}, {"tag": "input", "attrs": {"type": "date", "name": "until"}}]}
+                    ]},
+                    {"tag": "div", "attrs": {"class": "line dateChoices"}, "children": [
+                      {"tag": "button", "attrs": {"class": "outline", "title": "Hoy", "aria-label": "Hoy", "data-days": "0", "data-do": "days", "type": "button"}, "children": [{"tag": "span", "text": "Hoy"}]},
+                      {"tag": "button", "attrs": {"class": "outline", "title": "7 días", "aria-label": "7 días", "data-days": "6", "data-do": "days", "type": "button"}, "children": [{"tag": "span", "text": "7 días"}]},
+                      {"tag": "button", "attrs": {"class": "outline", "title": "30 días", "aria-label": "30 días", "data-days": "29", "data-do": "days", "type": "button"}, "children": [{"tag": "span", "text": "30 días"}]}
+                    ]},
+                    {"tag": "div", "attrs": {"class": "foot"}, "children": [
+                      {"tag": "button", "attrs": {"class": "outline", "title": "Limpiar filtros", "aria-label": "Limpiar filtros", "data-do": "clear", "type": "button"}, "children": [{"tag": "span", "text": "Limpiar filtros"}]},
+                      {"tag": "button", "attrs": {"class": "primary", "title": "Aplicar", "aria-label": "Aplicar", "data-do": "apply", "type": "button"}, "children": [{"tag": "span", "text": "Aplicar"}]}
+                    ]}
+                  ]}
+                ]},
+                {"tag": "div", "attrs": {"class": "bulk", "hidden": "hidden"}, "children": [
+                  {"tag": "strong", "attrs": {"id": "selectionCount"}},
+                  {"tag": "button", "attrs": {"title": "${ui.Read}", "aria-label": "${ui.Read}", "data-do": "seen", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-open", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Read}"}]},
+                  {"tag": "button", "attrs": {"title": "${ui.Unread}", "aria-label": "${ui.Unread}", "data-do": "unseen", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-mail", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Unread}"}]},
+                  {"tag": "button", "attrs": {"title": "${ui.Move}", "aria-label": "${ui.Move}", "data-do": "move", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-folder", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Move}"}]},
+                  {"tag": "button", "if": "mailboxView", "attrs": {"class": "danger", "id": "mail-delete-selected", "type": "submit", "form": "mail-bulk-form", "disabled": "true"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-trash", "aria-hidden": "true"}}, {"tag": "span", "text": "Eliminar"}]},
+                  {"tag": "button", "attrs": {"class": "icon", "title": "${ui.CancelSelection}", "aria-label": "${ui.CancelSelection}", "data-do": "deselect", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-close", "aria-hidden": "true"}}]}
+                ]},
+                {"tag": "dialog", "attrs": {"class": "v-dialog", "id": "v-columns", "aria-label": "${ui.ColumnSelection}"}, "children": [
+                  {"tag": "div", "attrs": {"class": "line"}, "children": [
+                    {"tag": "h2", "text": "${ui.ColumnSelection}"},
+                    {"tag": "button", "attrs": {"class": "icon right", "title": "Cerrar", "aria-label": "Cerrar", "data-do": "close", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-close", "aria-hidden": "true"}}]}
+                  ]},
+                  {"tag": "p", "attrs": {"class": "hint"}, "text": "${ui.TheSenderAndSubjectAreAlwaysVisible}"},
+                  {"tag": "label", "children": [{"tag": "input", "attrs": {"type": "checkbox", "name": "flags"}}, {"tag": "span", "text": "${ui.Starred}"}]},
+                  {"tag": "label", "children": [{"tag": "input", "attrs": {"type": "checkbox", "name": "files"}}, {"tag": "span", "text": "${ui.Attachments}"}]},
+                  {"tag": "label", "children": [{"tag": "input", "attrs": {"type": "checkbox", "name": "excerpt"}}, {"tag": "span", "text": "${ui.MessageExcerpt}"}]},
+                  {"tag": "label", "children": [{"tag": "input", "attrs": {"type": "checkbox", "name": "bytes"}}, {"tag": "span", "text": "${ui.AttachmentSize}"}]},
+                  {"tag": "label", "children": [{"tag": "input", "attrs": {"type": "checkbox", "name": "when"}}, {"tag": "span", "text": "${ui.Date}"}]},
+                  {"tag": "div", "attrs": {"class": "foot"}, "children": [
+                    {"tag": "button", "attrs": {"class": "primary", "title": "Aplicar", "aria-label": "Aplicar", "data-do": "columnsApply", "type": "button"}, "children": [{"tag": "span", "text": "Aplicar"}]}
+                  ]}
+                ]},
+                {"tag": "span", "if": "sendNotice", "attrs": {"class": "d-none mail-swal mail-swal-success", "title": "Mensaje enviado"}, "text": "El correo se envió correctamente."},
+                {"tag": "p", "if": "empty", "attrs": {"class": "mail-empty text-muted"}, "text": "${emptyText}"},
+                {"tag": "form", "if": "hasMessages", "attrs": {"class": "scroller", "id": "mail-bulk-form", "method": "post", "action": "${contextPath}/mail"}, "children": [
+                  {"tag": "input", "attrs": {"type": "hidden", "name": "action", "value": "messageDelete"}},
+                  {"tag": "input", "attrs": {"type": "hidden", "name": "csrf", "value": "${csrf}"}},
+                  {"tag": "input", "attrs": {"type": "hidden", "name": "folder", "value": "${selectedFolder}"}},
+                  {"tag": "input", "attrs": {"type": "hidden", "name": "q", "value": "${query}"}},
+                  {"tag": "input", "attrs": {"type": "hidden", "name": "page", "value": "${page}"}},
+                  {"tag": "input", "attrs": {"type": "hidden", "name": "size", "value": "${pageSize}"}},
+                  {"tag": "table", "children": [
+                    {"tag": "thead", "children": [
+                      {"tag": "tr", "children": [
+                        {"tag": "th", "attrs": {"class": "tick"}, "children": [{"tag": "input", "attrs": {"type": "checkbox", "id": "mail-select-all", "aria-label": "${ui.SelectAll}"}}]},
+                        {"tag": "th", "attrs": {"class": "flags"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-star", "aria-hidden": "true"}}]},
+                        {"tag": "th", "attrs": {"class": "who", "scope": "col"}, "children": [
+                          {"tag": "button", "attrs": {"type": "button", "data-sort": "who"}, "children": [{"tag": "span", "text": "${correspondentLabel}"}, {"tag": "span", "attrs": {"class": "v-icon vi-sort", "aria-hidden": "true"}}]}
+                        ]},
+                        {"tag": "th", "attrs": {"class": "subject", "scope": "col"}, "children": [
+                          {"tag": "button", "attrs": {"type": "button", "data-sort": "subject"}, "children": [{"tag": "span", "text": "${ui.Subject}"}, {"tag": "span", "attrs": {"class": "v-icon vi-sort", "aria-hidden": "true"}}]}
+                        ]},
+                        {"tag": "th", "attrs": {"class": "files", "scope": "col"}, "children": [
+                          {"tag": "button", "attrs": {"type": "button", "data-sort": "files"}, "children": [{"tag": "span", "text": "${ui.Attachments}"}, {"tag": "span", "attrs": {"class": "v-icon vi-sort", "aria-hidden": "true"}}]}
+                        ]},
+                        {"tag": "th", "attrs": {"class": "bytes", "scope": "col"}, "children": [
+                          {"tag": "button", "attrs": {"type": "button", "data-sort": "bytes"}, "children": [{"tag": "span", "text": "${ui.AttachmentSize}"}, {"tag": "span", "attrs": {"class": "v-icon vi-sort", "aria-hidden": "true"}}]}
+                        ]},
+                        {"tag": "th", "attrs": {"class": "when", "scope": "col"}, "children": [
+                          {"tag": "button", "attrs": {"type": "button", "data-sort": "when"}, "children": [{"tag": "span", "text": "${ui.Date}"}, {"tag": "span", "attrs": {"class": "v-icon vi-sort", "aria-hidden": "true"}}]}
+                        ]}
+                      ]}
+                    ]},
+                    {"tag": "tbody", "children": [
+                      {"tag": "tr", "each": "messages", "as": "message", "attrs": {"class": "mail-message-row ${message.stateClass}", "draggable": "true", "data-folder": "${message.folder}", "data-message-uid": "${message.uid}", "data-id": "${message.uid}", "data-epoch": "${message.epoch}"}, "children": [
+                        {"tag": "td", "attrs": {"class": "tick"}, "children": [{"tag": "input", "attrs": {"class": "form-check-input mail-message-select", "type": "checkbox", "name": "uid", "value": "${message.uid}", "aria-label": "Seleccionar mensaje"}}]},
+                        {"tag": "td", "attrs": {"class": "flags"}, "children": [
+                          {"tag": "button", "attrs": {"class": "star", "title": "Destacar", "aria-label": "Destacar", "data-uid": "${message.uid}", "aria-pressed": "false", "data-do": "star", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-star", "aria-hidden": "true"}}]}
+                        ]},
+                        {"tag": "td", "attrs": {"class": "who"}, "children": [
+                          {"tag": "div", "attrs": {"class": "name"}, "children": [
+                            {"tag": "span", "attrs": {"class": "avatar"}, "text": "${message.initials}"},
+                            {"tag": "strong", "attrs": {"class": "mail-contact-source text", "data-contact-email": "${message.contactEmail}", "aria-label": "${message.contactName}", "title": "${message.addressTitle}"}, "text": "${message.displayName}"}
+                          ]}
+                        ]},
+                        {"tag": "td", "attrs": {"class": "subject"}, "children": [
+                          {"tag": "a", "attrs": {"class": "v-open", "href": "${message.href}", "title": "${message.subject}"}, "children": [{"tag": "strong", "text": "${message.subject}"}, {"tag": "span", "attrs": {"class": "excerpt"}, "text": ""}]}
+                        ]},
+                        {"tag": "td", "attrs": {"class": "files"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-clip", "aria-hidden": "true"}}]},
+                        {"tag": "td", "attrs": {"class": "bytes"}},
+                        {"tag": "td", "attrs": {"class": "when", "title": "${message.sent}"}, "text": "${message.shortDate}"}
+                      ]}
+                    ]}
+                  ]}
+                ]},
+                {"tag": "footer", "if": "mailboxView", "attrs": {"class": "pager"}, "children": [
+                  {"tag": "span", "text": "${visibleRange}"},
+                  {"tag": "span", "attrs": {"class": "right pageLabel"}, "text": "Por página"},
+                  {"tag": "select", "attrs": {"id": "limit", "aria-label": "Por página"}, "children": [{"tag": "option", "attrs": {"value": "${size.href}", "selected": "${size.selected}"}, "text": "${size.label}", "each": "pageSizes", "as": "size"}]},
+                  {"tag": "a", "if": "hasPrevious", "attrs": {"class": "icon", "title": "Página anterior", "aria-label": "Página anterior", "data-do": "prev", "href": "${previousHref}"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-left", "aria-hidden": "true"}}]},
+                  {"tag": "a", "attrs": {"class": "${item.css}", "href": "${item.href}"}, "text": "${item.page}", "each": "pages", "as": "item"},
+                  {"tag": "a", "if": "hasNext", "attrs": {"class": "icon", "title": "Página siguiente", "aria-label": "Página siguiente", "data-do": "next", "href": "${nextHref}"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-right", "aria-hidden": "true"}}]}
+                ]}
+              ]},
+              {"tag": "dialog", "attrs": {"class": "v-dialog", "id": "v-move", "aria-label": "Mover a"}, "children": [
+                {"tag": "div", "attrs": {"class": "line"}, "children": [
+                  {"tag": "h2", "text": "Mover a"},
+                  {"tag": "button", "attrs": {"class": "icon right", "title": "Cerrar", "aria-label": "Cerrar", "data-do": "close", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-close", "aria-hidden": "true"}}]}
+                ]},
+                {"tag": "div", "attrs": {"class": "moveChoices"}}
+              ]},
+              {"tag": "div", "if": "messageView", "attrs": {"class": "grip", "role": "separator", "tabindex": "0", "aria-label": "${ui.ChangeListSize}", "title": "${ui.DragToResize}"}},
+              {"tag": "div", "if": "noSelection", "attrs": {"class": "v-blank"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-mail", "aria-hidden": "true"}}, {"tag": "p", "text": "${ui.SelectAMessageToReadItHere}"}]},
+                  {"tag": "article", "if": "messageView", "attrs": {"class": "reader", "id": "mail-reader-panel", "data-uid": "${messageUid}"}, "children": [
+                {"tag": "div", "attrs": {"class": "actions"}, "children": [
+                  {"tag": "button", "attrs": {"class": "icon backOnly", "title": "Volver al listado", "aria-label": "Volver al listado", "data-do": "back", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-back", "aria-hidden": "true"}}]},
+                  {"tag": "a", "attrs": {"class": "icon", "title": "${ui.Reply}", "aria-label": "${ui.Reply}", "href": "${replyHref}"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-reply", "aria-hidden": "true"}}]},
+                  {"tag": "a", "attrs": {"class": "icon", "title": "${ui.Forward}", "aria-label": "${ui.Forward}", "href": "${forwardHref}"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-forward", "aria-hidden": "true"}}]},
+                  {"tag": "button", "attrs": {"class": "icon", "title": "${ui.Archive}", "aria-label": "${ui.Archive}", "data-do": "archive", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-archive", "aria-hidden": "true"}}]},
+                  {"tag": "form", "attrs": {"class": "mail-message-delete-form", "method": "post", "action": "${contextPath}/mail"}, "children": [
+                    {"tag": "input", "attrs": {"type": "hidden", "name": "action", "value": "messageDelete"}},
+                    {"tag": "input", "attrs": {"type": "hidden", "name": "csrf", "value": "${csrf}"}},
+                    {"tag": "input", "attrs": {"type": "hidden", "name": "folder", "value": "${selectedFolder}"}},
+                    {"tag": "input", "attrs": {"type": "hidden", "name": "uid", "value": "${messageUid}"}},
+                    {"tag": "button", "attrs": {"class": "icon danger", "title": "Eliminar", "aria-label": "Eliminar", "type": "submit"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-trash", "aria-hidden": "true"}}]}
+                  ]},
+                  {"tag": "button", "attrs": {"class": "icon", "title": "${ui.Move}", "aria-label": "${ui.Move}", "data-do": "move", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-folder", "aria-hidden": "true"}}]},
+                  {"tag": "button", "attrs": {"class": "icon", "title": "${ui.MarkAsUnread}", "aria-label": "${ui.MarkAsUnread}", "data-do": "unseen", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-mail", "aria-hidden": "true"}}]},
+                  {"tag": "button", "attrs": {"class": "star", "title": "Destacar", "aria-label": "Destacar", "data-uid": "${messageUid}", "aria-pressed": "false", "data-do": "star", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-star", "aria-hidden": "true"}}]},
+                  {"tag": "button", "attrs": {"class": "icon right", "title": "${ui.ExpandReader}", "aria-label": "${ui.ExpandReader}", "data-do": "expand", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-expand", "aria-hidden": "true"}}]},
+                  {"tag": "button", "attrs": {"class": "icon", "title": "${ui.MoreActions}", "aria-label": "${ui.MoreActions}", "popovertarget": "v-more", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-more", "aria-hidden": "true"}}]},
+                  {"tag": "div", "attrs": {"class": "v-pop", "id": "v-more", "popover": "auto", "aria-label": "${ui.MoreActions}"}, "children": [
+                    {"tag": "a", "attrs": {"class": "btn btn-sm btn-outline-primary", "href": "${replyAllHref}"}, "children": [{"tag": "span", "attrs": {"class": "fas fa-reply-all", "aria-hidden": "true"}}, {"tag": "span", "text": "Responder a todos"}]},
+                    {"tag": "a", "attrs": {"class": "btn btn-sm btn-outline-secondary", "id": "mail-print-message", "href": "${printHref}", "target": "_blank", "rel": "noopener noreferrer"}, "children": [{"tag": "span", "attrs": {"class": "fas fa-print", "aria-hidden": "true"}}, {"tag": "span", "text": "Imprimir"}]},
+                    {"tag": "a", "if": "filterFromAvailable", "attrs": {"class": "btn btn-sm btn-outline-secondary", "href": "${filterHref}"}, "children": [{"tag": "span", "attrs": {"class": "fas fa-filter", "aria-hidden": "true"}}, {"tag": "span", "text": "Crear filtro"}]},
+                    {"tag": "button", "attrs": {"class": "folder", "title": "${ui.ViewHeaders}", "aria-label": "${ui.ViewHeaders}", "data-do": "headers", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-mail", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.ViewHeaders}"}]}
+                  ]}
+                ]},
+                {"tag": "h1", "attrs": {"class": "mail-message-title"}, "text": "${subject}"},
+                {"tag": "div", "attrs": {"class": "sender"}, "children": [
+                  {"tag": "span", "attrs": {"class": "avatar"}, "text": "${senderInitials}"},
+                  {"tag": "div", "attrs": {"class": "by"}, "children": [
+                    {"tag": "strong", "text": "${senderName}"},
+                    {"tag": "span", "attrs": {"class": "addr"}, "text": " ${senderAddress}"},
+                    {"tag": "span", "attrs": {"class": "to"}, "text": "Para ${to}"},
+                    {"tag": "span", "if": "cc", "attrs": {"class": "to"}, "text": "CC ${cc}"}
+                  ]},
+                  {"tag": "span", "attrs": {"class": "date right", "title": "${sent}"}, "text": "${shortDate}"}
+                ]},
+                {"tag": "div", "attrs": {"class": "letter"}, "children": [
+                  {"tag": "section", "if": "invitationAvailable", "attrs": {"class": "mail-invitation", "aria-label": "Invitación de calendario"}, "children": [
+                    {"tag": "div", "attrs": {"class": "mail-invitation-date", "aria-hidden": "true"}, "children": [{"tag": "span", "attrs": {"class": "fas fa-calendar-check"}}]},
+                    {"tag": "div", "attrs": {"class": "mail-invitation-copy"}, "children": [
+                      {"tag": "p", "attrs": {"class": "mail-eyebrow"}, "text": "Invitación de calendario"},
+                      {"tag": "h2", "attrs": {"id": "mail-invitation-title"}, "text": "${invitationTitle}"},
+                      {"tag": "dl", "children": [
+                        {"tag": "dt", "text": "Cuándo"},
+                        {"tag": "dd", "text": "${invitationStart} — ${invitationEnd}"},
+                        {"tag": "dt", "text": "Dónde"},
+                        {"tag": "dd", "text": "${invitationLocation}"},
+                        {"tag": "dt", "text": "Organiza"},
+                        {"tag": "dd", "text": "${invitationOrganizer}"},
+                        {"tag": "dt", "text": "Invitados"},
+                        {"tag": "dd", "text": "${invitationAttendees}"},
+                        {"tag": "dt", "text": "Zona horaria"},
+                        {"tag": "dd", "text": "${invitationTimezone}"},
+                        {"tag": "dt", "text": "Estado"},
+                        {"tag": "dd", "text": "${invitationStatus}"},
+                        {"tag": "dt", "text": "Método"},
+                        {"tag": "dd", "text": "${invitationMethod}"},
+                        {"tag": "dt", "text": "Secuencia"},
+                        {"tag": "dd", "text": "${invitationSequence}"},
+                        {"tag": "dt", "text": "Identificador"},
+                        {"tag": "dd", "text": "${invitationEventUid}"}
+                      ]},
+                      {"tag": "p", "if": "invitationDescriptionAvailable", "attrs": {"class": "mail-invitation-description"}, "text": "${invitationDescription}"},
+                      {"tag": "a", "if": "invitationLinkAvailable", "attrs": {"class": "mail-invitation-link", "href": "${invitationLink}"}, "text": "${invitationLink}"},
+                      {"tag": "p", "if": "invitationCancelled", "attrs": {"class": "mail-invitation-alert"}, "text": "El organizador canceló este evento."},
+                      {"tag": "p", "if": "invitationCannotReply", "attrs": {"class": "mail-invitation-alert"}, "text": "No se habilitó la respuesta automática porque no pudimos verificar al organizador o esta cuenta no aparece como invitada."},
+                      {"tag": "p", "if": "invitationReplyNotice", "attrs": {"class": "mail-invitation-status"}, "text": "${invitationReplyLabel}"},
+                      {"tag": "p", "if": "invitationSyncFailed", "attrs": {"class": "mail-invitation-alert"}, "text": "La respuesta fue enviada, pero no pudo sincronizarse con el calendario externo."},
+                      {"tag": "form", "if": "invitationCanReply", "attrs": {"class": "mail-invitation-actions", "method": "post", "action": "${contextPath}/mail"}, "children": [
+                        {"tag": "input", "attrs": {"type": "hidden", "name": "csrf", "value": "${csrf}"}},
+                        {"tag": "input", "attrs": {"type": "hidden", "name": "action", "value": "inviteReply"}},
+                        {"tag": "input", "attrs": {"type": "hidden", "name": "folder", "value": "${invitationFolder}"}},
+                        {"tag": "input", "attrs": {"type": "hidden", "name": "uid", "value": "${invitationUid}"}},
+                        {"tag": "button", "attrs": {"class": "btn btn-success btn-sm", "type": "submit", "name": "status", "value": "accepted"}, "text": "Aceptar"},
+                        {"tag": "button", "attrs": {"class": "btn btn-outline-secondary btn-sm", "type": "submit", "name": "status", "value": "tentative"}, "text": "Tal vez"},
+                        {"tag": "button", "attrs": {"class": "btn btn-outline-danger btn-sm", "type": "submit", "name": "status", "value": "declined"}, "text": "Rechazar"}
+                      ]}
+                    ]}
+                  ]},
+                  {"tag": "pre", "if": "mailText", "attrs": {"class": "mail-body"}, "text": "${body}"},
+                  {"tag": "iframe", "if": "mailHtml", "attrs": {"class": "mail-html-body", "sandbox": "allow-popups allow-popups-to-escape-sandbox", "referrerpolicy": "no-referrer", "title": "Contenido HTML del correo", "src": "${htmlContentHref}"}},
+                  {"tag": "details", "if": "originalHtmlAvailable", "attrs": {"class": "mt-3"}, "children": [
+                    {"tag": "summary", "attrs": {"class": "btn btn-sm btn-outline-secondary"}, "text": "Ver HTML original"},
+                    {"tag": "pre", "attrs": {"class": "mail-body"}, "text": "${originalHtml}"}
+                  ]}
+                ]},
+                {"tag": "div", "attrs": {"class": "extras"}, "children": [
+                  {"tag": "a", "each": "attachments", "as": "attachment", "attrs": {"class": "attach", "href": "${attachment.href}", "title": "Descargar ${attachment.name}"}, "children": [
+                    {"tag": "span", "attrs": {"class": "filetype"}, "text": ""},
+                    {"tag": "div", "children": [{"tag": "strong", "text": "${attachment.name}"}, {"tag": "small", "text": "${attachment.size}"}]},
+                    {"tag": "span", "attrs": {"class": "v-icon vi-download", "aria-hidden": "true"}}
+                  ]},
+                  {"tag": "div", "attrs": {"class": "foot"}, "children": [
+                    {"tag": "a", "attrs": {"class": "outline", "title": "${ui.Reply}", "aria-label": "${ui.Reply}", "href": "${replyHref}"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-reply", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Reply}"}]},
+                    {"tag": "a", "attrs": {"class": "outline", "title": "${ui.Forward}", "aria-label": "${ui.Forward}", "href": "${forwardHref}"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-forward", "aria-hidden": "true"}}, {"tag": "span", "text": "${ui.Forward}"}]}
+                  ]}
+                ]},
+                {"tag": "dialog", "attrs": {"class": "v-dialog", "id": "v-headers", "aria-label": "${ui.ViewHeaders}"}, "children": [
+                  {"tag": "div", "attrs": {"class": "line"}, "children": [
+                    {"tag": "h2", "text": "${ui.ViewHeaders}"},
+                    {"tag": "button", "attrs": {"class": "icon right", "title": "Cerrar", "aria-label": "Cerrar", "data-do": "close", "type": "button"}, "children": [{"tag": "span", "attrs": {"class": "v-icon vi-close", "aria-hidden": "true"}}]}
+                  ]},
+                  {"tag": "dl", "attrs": {"class": "mail-headers"}, "children": [
+                    {"tag": "dt", "text": "De"},
+                    {"tag": "dd", "attrs": {"class": "mail-contact-source", "data-contact-email": "${contactEmail}", "aria-label": "${contactName}", "title": "${contactEmail}\nClick derecho para ver acciones"}, "text": "${from}"},
+                    {"tag": "dt", "text": "${ui.To}"},
+                    {"tag": "dd", "text": "${to}"},
+                    {"tag": "dt", "text": "CC"},
+                    {"tag": "dd", "text": "${cc}"}
+                  ]},
+                  {"tag": "details", "attrs": {"class": "mb-3", "id": "mail-message-headers"}, "children": [
+                    {"tag": "summary", "attrs": {"class": "btn btn-sm btn-outline-secondary"}, "text": "${ui.ViewHeaders}"},
+                    {"tag": "pre", "attrs": {"class": "mail-body"}, "text": "${messageHeaders}"}
+                  ]}
+                ]}
+              ]},
                   {
                     "tag": "section",
                     "if": "pending",
@@ -2094,30 +2058,7 @@
                         ] }
                       ] }
                     ]
-                  },
-              { "tag": "nav", "if": "mailboxView", "attrs": { "class": "mail-action-bar", "aria-label": "Acciones de correo" }, "children": [
-                { "tag": "div", "if": "mailboxView", "attrs": { "class": "mail-action-pager", "aria-label": "Paginación del buzón" }, "children": [
-                  { "tag": "span", "attrs": { "class": "mail-page-summary" }, "text": "${pageSummary}" },
-                  { "tag": "div", "attrs": { "class": "mail-page-sizes", "aria-label": "Mensajes por página" }, "children": [
-                    { "tag": "span", "text": "Por página:" },
-                    { "tag": "a", "each": "pageSizes", "as": "size", "attrs": { "class": "mail-page-size ${size.className}", "href": "${size.href}" }, "text": "${size.label}" }
-                  ] },
-                  { "tag": "div", "attrs": { "class": "mail-page-nav" }, "children": [
-                    { "tag": "a", "if": "hasPrevious", "attrs": { "class": "btn btn-sm btn-outline-secondary", "href": "${previousHref}", "title": "Página anterior" }, "children": [
-                      { "tag": "span", "attrs": { "class": "fas fa-chevron-left", "aria-hidden": "true" } }
-                    ] },
-                    { "tag": "a", "if": "hasNext", "attrs": { "class": "btn btn-sm btn-outline-secondary", "href": "${nextHref}", "title": "Página siguiente" }, "children": [
-                      { "tag": "span", "attrs": { "class": "fas fa-chevron-right", "aria-hidden": "true" } }
-                    ] }
-                  ] }
-                ] },
-                { "tag": "div", "attrs": { "class": "mail-action-buttons" }, "children": [
-                  { "tag": "button", "if": "mailboxView", "attrs": { "class": "btn btn-danger", "id": "mail-delete-selected", "type": "submit", "form": "mail-bulk-form", "disabled": "true" }, "children": [
-                    { "tag": "span", "attrs": { "class": "fas fa-trash-alt", "aria-hidden": "true" } },
-                    { "tag": "span", "text": "Eliminar seleccionados" }
-                  ] }
-                ] }
-              ] }
+                  }
                 ]
               }
             ]

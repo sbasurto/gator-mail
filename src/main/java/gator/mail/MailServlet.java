@@ -43,8 +43,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
@@ -90,14 +88,8 @@ public final class MailServlet extends HttpServlet {
     private final Gson gson = new Gson();
     private final GatorJsonView view = new GatorJsonView();
     private final ImapMailbox imap = new ImapMailbox();
-    private final ExecutorService cacheExecutor = Executors.newFixedThreadPool(4);
     // ponytail: locks coordinate one JVM; use a shared lock if multiple nodes edit the same mailbox.
     private final Map<String, Object> composeLocks = new ConcurrentHashMap<>();
-    private final Set<String> cacheSyncs = ConcurrentHashMap.newKeySet();
-
-    @Override public void destroy() {
-        cacheExecutor.shutdownNow();
-    }
 
     @Override protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
         process(request, response);
@@ -151,6 +143,8 @@ public final class MailServlet extends HttpServlet {
                 if (response.isCommitted()) return;
             } else if (manageFolders(request, response, session, mailbox, OAuthServlet.accessToken(request))) {
                 return;
+            } else if (poolAction(request, response, session, mailbox, OAuthServlet.accessToken(request))) {
+                return;
             } else if (moveMessage(request, response, session, mailbox, OAuthServlet.accessToken(request))) {
                 return;
             } else if (deleteMessages(request, response, session, mailbox, OAuthServlet.accessToken(request))) {
@@ -199,6 +193,7 @@ public final class MailServlet extends HttpServlet {
             }
             model.put(causedBy(error, AuthenticationFailedException.class) ? "pending" : "error", true);
         }
+        workspace(model);
         response.getWriter().print(view.renderResource("gator-mail/screens/mail.json", model));
     }
 
@@ -488,8 +483,7 @@ public final class MailServlet extends HttpServlet {
         boolean eventOpen = "eventOpen".equals(action);
         boolean eventSave = "eventSave".equals(action);
         boolean eventComplete = "eventComplete".equals(action);
-        boolean dashboard = (action == null || action.isBlank() || "verify".equals(action))
-                && request.getParameter("folder") == null;
+        boolean dashboard = "dashboard".equals(action);
         if (!calendar && !dashboard && !eventNew && !eventEdit && !eventOpen && !eventSave && !eventComplete)
             return false;
         if (eventSave) {
@@ -500,7 +494,7 @@ public final class MailServlet extends HttpServlet {
             completeEvent(request, response, session, mailbox);
             return true;
         }
-        List<ImapMailbox.FolderInfo> folders = foldersForRequest(request, session, mailbox, accessToken);
+        List<ImapMailbox.FolderInfo> folders = cachedFolders(mailbox);
         int total = 0;
         int unread = 0;
         for (ImapMailbox.FolderInfo folder : folders) {
@@ -926,13 +920,123 @@ public final class MailServlet extends HttpServlet {
         return browser + " en " + system;
     }
 
+    static void workspace(Map<String, Object> model) {
+        model.put("ui", MailLabels.TEXT);
+        boolean control = List.of("configurationFiltersView", "configurationUsersView", "configurationOptionsView")
+                .stream().anyMatch(key -> Boolean.TRUE.equals(model.get(key)));
+        model.put("mailNavigation", !control);
+        model.put("standaloneHeader", !Boolean.TRUE.equals(model.get("mailContent")));
+        boolean calendar = Boolean.TRUE.equals(model.get("calendarView")) || Boolean.TRUE.equals(model.get("eventFormView"));
+        boolean contacts = Boolean.TRUE.equals(model.get("configurationContactsView"));
+        model.put("navMail", calendar || contacts ? "" : "selected");
+        model.put("navCalendar", calendar ? "selected" : "");
+        model.put("navContacts", contacts ? "selected" : "");
+        model.put("controlView", control);
+        model.put("noSelection", Boolean.TRUE.equals(model.get("mailboxView")) && !Boolean.TRUE.equals(model.get("messageView")));
+        if (Boolean.TRUE.equals(model.get("mailContent"))) {
+            model.put("layoutClass", control ? "manage" : "c");
+            if (Boolean.TRUE.equals(model.get("mailboxView"))) model.put("contentClass", "stack");
+            else if (control) model.put("contentClass", "v-desk");
+        }
+    }
+
+    private static String briefDate(java.time.Instant instant) {
+        var sent = instant.atZone(ZoneId.systemDefault());
+        long days = java.time.temporal.ChronoUnit.DAYS.between(sent.toLocalDate(), LocalDate.now());
+        String time = sent.format(DateTimeFormatter.ofPattern("HH:mm"));
+        return days == 0 ? "Hoy, " + time : days == 1 ? "Ayer, " + time : DATE.format(instant);
+    }
+
+    private static boolean isArchive(String name) {
+        return name.equalsIgnoreCase("Archive") || name.equalsIgnoreCase("Archivados") || name.equalsIgnoreCase("Archives");
+    }
+
+    static boolean needsImapSearch(HttpServletRequest request) {
+        return "1".equals(request.getParameter("star")) || "1".equals(request.getParameter("files"))
+                || !searchQuery(request.getParameter("matchBody")).isEmpty();
+    }
+
+    static jakarta.mail.search.SearchTerm poolSearch(HttpServletRequest request) {
+        List<jakarta.mail.search.SearchTerm> filters = new ArrayList<>();
+        for (String field : List.of("matchFrom", "matchTo", "matchCc", "matchBcc", "matchSubject", "matchBody")) {
+            String value = searchQuery(request.getParameter(field));
+            if (value.isEmpty()) continue;
+            filters.add(switch (field) {
+                case "matchFrom" -> new jakarta.mail.search.FromStringTerm(value);
+                case "matchTo" -> new jakarta.mail.search.RecipientStringTerm(jakarta.mail.Message.RecipientType.TO, value);
+                case "matchCc" -> new jakarta.mail.search.RecipientStringTerm(jakarta.mail.Message.RecipientType.CC, value);
+                case "matchBcc" -> new jakarta.mail.search.RecipientStringTerm(jakarta.mail.Message.RecipientType.BCC, value);
+                case "matchSubject" -> new jakarta.mail.search.SubjectTerm(value);
+                case "matchBody" -> new jakarta.mail.search.BodyTerm(value);
+                default -> throw new IllegalArgumentException("Filtro de correo inválido");
+            });
+        }
+        var status = request.getParameter("status");
+        if ("read".equals(status) || "unread".equals(status))
+            filters.add(new jakarta.mail.search.FlagTerm(new jakarta.mail.Flags(jakarta.mail.Flags.Flag.SEEN), "read".equals(status)));
+        if ("1".equals(request.getParameter("star")))
+            filters.add(new jakarta.mail.search.FlagTerm(new jakarta.mail.Flags(jakarta.mail.Flags.Flag.FLAGGED), true));
+        if ("1".equals(request.getParameter("files")))
+            filters.add(new jakarta.mail.search.OrTerm(new jakarta.mail.search.HeaderTerm("Content-Type", "multipart/mixed"),
+                    new jakarta.mail.search.HeaderTerm("Content-Disposition", "attachment")));
+        try {
+            for (String field : List.of("since", "until")) {
+                String value = request.getParameter(field);
+                if (value == null || value.isBlank()) continue;
+                var date = LocalDate.parse(value);
+                boolean since = "since".equals(field);
+                filters.add(new jakarta.mail.search.SentDateTerm(since ? jakarta.mail.search.ComparisonTerm.GE
+                        : jakarta.mail.search.ComparisonTerm.LT, java.util.Date.from((since ? date : date.plusDays(1))
+                                .atStartOfDay(ZoneId.systemDefault()).toInstant())));
+            }
+        } catch (java.time.DateTimeException invalid) {
+            throw new IllegalArgumentException("Fecha inválida");
+        }
+        return filters.isEmpty() ? null : new jakarta.mail.search.AndTerm(filters.toArray(jakarta.mail.search.SearchTerm[]::new));
+    }
+
+    private boolean poolAction(HttpServletRequest request, HttpServletResponse response, HttpSession session,
+            String mailbox, String token) throws Exception {
+        String action = request.getParameter("action");
+        boolean details = "poolDetails".equals(action);
+        if (!details && !"messageFlag".equals(action)) return false;
+        if (!"POST".equals(request.getMethod()) || !csrf(session).equals(request.getParameter("csrf"))) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return true;
+        }
+        String folder = request.getParameter("folder");
+        response.setContentType("application/json;charset=UTF-8");
+        long[] ids = uids(request.getParameterValues("uid"));
+        if (details) {
+            response.getWriter().print(gson.toJson(imap.poolDetails(mailbox, folder, ids, token)));
+        } else {
+            String flag = request.getParameter("flag");
+            if (!"star".equals(flag) && !"seen".equals(flag)) throw new IllegalArgumentException("Estado inválido");
+            if (!"0".equals(request.getParameter("value")) && !"1".equals(request.getParameter("value")))
+                throw new IllegalArgumentException("Valor inválido");
+            boolean value = "1".equals(request.getParameter("value"));
+            imap.setFlag(mailbox, folder, ids, "star".equals(flag), value, token);
+            if ("seen".equals(flag)) updateCachedSelection(mailbox, folder, ids, value);
+            response.getWriter().print("{\"ok\":true}");
+        }
+        return true;
+    }
+
+
     private void mailboxModel(Map<String, Object> model, HttpServletRequest request, String mailbox,
             String accessToken) throws Exception {
-        List<ImapMailbox.FolderInfo> folders = foldersForRequest(request, request.getSession(), mailbox, accessToken);
         String requested = request.getParameter("folder");
+        if ("refresh".equals(request.getParameter("action"))) {
+            String target = requested == null || requested.isBlank() ? "INBOX" : requested;
+            if (!"1".equals(request.getParameter("nav"))
+                    || cachedFolders(mailbox).stream().noneMatch(f -> f.name().equals(target)))
+                syncFolders(mailbox, accessToken);
+            syncFolder(mailbox, target, accessToken);
+        }
+        List<ImapMailbox.FolderInfo> folders = cachedFolders(mailbox);
         ImapMailbox.FolderInfo selected = folders.stream().filter(folder -> folder.name().equals(requested))
                 .findFirst().orElseGet(() -> folders.stream().filter(folder -> folder.name().equalsIgnoreCase("INBOX"))
-                        .findFirst().orElseThrow());
+                        .findFirst().orElseGet(MailServlet::emptyInbox));
         String folderName = selected.name();
         String query = searchQuery(request.getParameter("q"));
         int size = rememberedPageSize(request, request.getSession());
@@ -982,61 +1086,125 @@ public final class MailServlet extends HttpServlet {
         }
 
         int requestedPage = page(request.getParameter("page"));
+        var search = poolSearch(request);
+        boolean remote = needsImapSearch(request);
+        ImapMailbox.MessagePage result;
+        if (folders.isEmpty() || (remote && selected.uidNext() <= 1))
+            result = new ImapMailbox.MessagePage(List.of(), 0, 1, size, true);
+        else if (remote) result = imap.messages(mailbox, selected, query, requestedPage, size, accessToken, search);
+        else if (search != null) result = filteredHeaders(request, mailbox, folderName, query, requestedPage, size);
+        else result = cachedMessages(mailbox, folderName, query, requestedPage, size);
+        List<ImapMailbox.Summary> messages = result.messages();
+        var inbox = folders.stream().filter(f -> f.name().equalsIgnoreCase("INBOX")).findFirst();
+        int count = inbox.map(ImapMailbox.FolderInfo::total).orElse(0);
+        int unread = inbox.map(ImapMailbox.FolderInfo::unread).orElse(0);
+        model.put("mailTotal", count);
+        model.put("archiveFolder", folders.stream().filter(f -> isArchive(f.name())).map(ImapMailbox.FolderInfo::name)
+                .findFirst().orElse(""));
+        model.put("eventsCount", dashboardEvents(checked(mailDbCall("mail_fn_get_eventos", mailbox))
+                .getAsJsonArray("eventos"), LocalDateTime.now()).size());
+        model.put("correspondentLabel", MailLabels.TEXT.get("Enviados".equals(selected.label()) ? "To" : "From"));
 
         String uid = request.getParameter("uid");
+        boolean peek = uid == null;
+        boolean refresh = "refresh".equals(action);
+        model.put("loadDetails", refresh || remote || !peek);
+        if (peek && refresh && !messages.isEmpty() && !"Borradores".equals(selected.label())
+                && !"a".equals(request.getParameter("preview"))) uid = String.valueOf(messages.get(0).uid());
         if (uid != null && uid.matches("[0-9]+")) {
-            ImapMailbox.Mail mail = imap.read(mailbox, folderName, Long.parseLong(uid), accessToken);
-            if (mail == null) {
+            ImapMailbox.Mail mail = null;
+            try {
+                mail = imap.read(mailbox, folderName, Long.parseLong(uid), accessToken, peek);
+            } catch (Exception error) {
+                if (!peek || causedBy(error, AuthenticationFailedException.class)
+                        || causedBy(error, OAuthServlet.ReauthenticationRequired.class)) throw error;
+                getServletContext().log("Vista previa automática no disponible", error);
+            }
+            if (mail == null && !peek) {
                 model.put("error", true);
                 return;
             }
-            model.put("messageView", true);
-            model.put("messageUid", uid);
-            model.put("folderHref", mailboxHref(folderName, query, requestedPage, size));
-            model.put("folderLabel", selected.label());
-            model.put("subject", mail.subject());
-            model.put("from", mail.from());
-            model.put("to", mail.to());
-            model.put("cc", mail.cc());
-            model.put("sent", DATE.format(mail.sent()));
-            model.put("body", mail.body());
-            model.put("htmlContentHref", "mail?action=htmlContent&folder=" + url(folderName) + "&uid=" + uid);
-            model.put("mailHtml", mail.html());
-            model.put("mailText", !mail.html());
-            model.put("originalHtmlAvailable", !mail.originalHtml().isBlank());
-            model.put("originalHtml", mail.originalHtml());
-            model.put("messageHeaders", mail.headers());
-            markRead(mailbox, folderName, Long.parseLong(uid));
-            List<Map<String, Object>> attachments = new ArrayList<>();
-            for (ImapMailbox.Attachment attachment : mail.attachments()) attachments.add(Map.of(
-                    "name", attachment.name(), "size", fileSize(attachment.size()),
-                    "href", "mail?action=attachment&folder=" + url(folderName) + "&uid=" + uid
-                            + "&part=" + url(attachment.part())));
-            model.put("attachments", attachments);
-            model.put("attachmentsAvailable", !attachments.isEmpty());
-            invitationModel(model, mail, mailbox, folderName, uid);
-            String source = "&folder=" + url(folderName) + "&uid=" + uid;
-            model.put("replyHref", "mail?action=reply" + source);
-            model.put("replyAllHref", "mail?action=replyAll" + source);
-            model.put("forwardHref", "mail?action=forward" + source);
-            model.put("printHref", "mail?action=print" + source);
-            String sender = filterSender(mail.from());
-            model.put("filterFromAvailable", !sender.isBlank());
-            model.put("filterHref", "mail?action=settings&section=filters&sender=" + url(sender));
-            model.put("contactEmail", sender);
-            model.put("contactName", contactName(mail.from(), sender));
-            // Keep the cached list and pagination beside the selected message.
+            if (mail == null) uid = null;
+            if (mail != null) {
+                model.put("messageView", true);
+                model.put("previewUnread", peek && !messages.isEmpty() && !messages.get(0).seen());
+                model.put("messageUid", uid);
+                model.put("folderHref", mailboxHref(folderName, query, requestedPage, size));
+                model.put("folderLabel", selected.label());
+                model.put("subject", mail.subject());
+                model.put("from", mail.from());
+                model.put("to", mail.to());
+                model.put("cc", mail.cc());
+                model.put("sent", DATE.format(mail.sent()));
+                model.put("body", mail.body());
+                model.put("htmlContentHref", "mail?action=htmlContent&folder=" + url(folderName) + "&uid=" + uid
+                        + (peek ? "&peek=1" : ""));
+                model.put("mailHtml", mail.html());
+                model.put("mailText", !mail.html());
+                model.put("originalHtmlAvailable", !mail.originalHtml().isBlank());
+                model.put("originalHtml", mail.originalHtml());
+                model.put("messageHeaders", mail.headers());
+                if (!peek) {
+                    markRead(mailbox, folderName, Long.parseLong(uid));
+                    long opened = Long.parseLong(uid);
+                    if (messages.stream().anyMatch(m -> m.uid() == opened && !m.seen())) {
+                        int remaining = Math.max(0, selected.unread() - 1);
+                        if ("INBOX".equalsIgnoreCase(folderName)) unread = remaining;
+                        var updated = new ImapMailbox.FolderInfo(folderName, selected.label(), selected.parent(),
+                                selected.root(), selected.depth(), remaining, selected.total());
+                        model.put("folderMenus", folderMenus(folders.stream()
+                                .map(f -> f.equals(selected) ? updated : f).toList(), folderName, size));
+                    }
+                }
+                model.put("shortDate", briefDate(mail.sent()));
+                String address = filterSender(mail.from());
+                String name = contactName(mail.from(), address);
+                model.put("senderName", name.isBlank() ? mail.from() : name);
+                model.put("senderAddress", address.equals(name) || address.isBlank() ? "" : "<" + address + ">");
+                model.put("senderInitials", initials(name));
+                List<Map<String, Object>> attachments = new ArrayList<>();
+                for (ImapMailbox.Attachment attachment : mail.attachments()) attachments.add(Map.of(
+                        "name", attachment.name(), "size", fileSize(attachment.size()),
+                        "href", "mail?action=attachment&folder=" + url(folderName) + "&uid=" + uid
+                                + "&part=" + url(attachment.part())));
+                model.put("attachments", attachments);
+                model.put("attachmentsAvailable", !attachments.isEmpty());
+                invitationModel(model, mail, mailbox, folderName, uid);
+                String source = "&folder=" + url(folderName) + "&uid=" + uid;
+                model.put("replyHref", "mail?action=reply" + source);
+                model.put("replyAllHref", "mail?action=replyAll" + source);
+                model.put("forwardHref", "mail?action=forward" + source);
+                model.put("printHref", "mail?action=print" + source);
+                String sender = filterSender(mail.from());
+                model.put("filterFromAvailable", !sender.isBlank());
+                model.put("filterHref", "mail?action=settings&section=filters&sender=" + url(sender));
+                model.put("contactEmail", sender);
+                model.put("contactName", contactName(mail.from(), sender));
+            }
         }
 
         model.put("mailboxView", true);
-        model.put("folderLabel", selected.label());
-        ImapMailbox.MessagePage result = cachedMessages(mailbox, folderName, query, requestedPage, size);
-        List<ImapMailbox.Summary> messages = result.messages();
+        String label = selected.label();
+        if (isArchive(folderName)) label = MailLabels.TEXT.get("Archived");
+        else if ("Spam".equals(label)) label = MailLabels.TEXT.get("JunkMail");
+        else if ("INBOX".equalsIgnoreCase(folderName) && "1".equals(request.getParameter("star")))
+            label = MailLabels.TEXT.get("Starred");
+        model.put("folderLabel", label);
+        model.put("mailUnread", unread);
+        model.put("mailRead", Math.max(0, count - unread));
         int pages = Math.max(1, (result.total() + result.size() - 1) / result.size());
         model.put("refreshHref", mailboxHref(folderName, query, result.page(), result.size()) + "&action=refresh");
         model.put("page", result.page());
         model.put("pageSize", result.size());
         model.put("pageSummary", "Página " + result.page() + " de " + pages + " · " + result.total() + " mensajes");
+        int offset = (result.page() - 1) * result.size();
+        model.put("visibleRange", (messages.isEmpty() ? 0 : offset + 1) + "–" + (offset + messages.size()) + " de " + result.total());
+        List<Map<String, Object>> links = new ArrayList<>();
+        int first = Math.max(1, Math.min(result.page() - 1, pages - 2));
+        for (int n = first; n <= Math.min(pages, first + 2); n++)
+            links.add(Map.of("page", n, "css", n == result.page() ? "active" : "",
+                    "href", mailboxHref(folderName, query, n, result.size())));
+        model.put("pages", links);
         model.put("hasPrevious", result.page() > 1);
         model.put("hasNext", result.page() < pages);
         model.put("previousHref", mailboxHref(folderName, query, result.page() - 1, result.size()));
@@ -1044,14 +1212,15 @@ public final class MailServlet extends HttpServlet {
         List<Map<String, Object>> sizes = new ArrayList<>();
         for (int option = 20; option <= 100; option += 20)
             sizes.add(Map.of("label", option, "href", mailboxHref(folderName, query, 1, option),
-                    "className", option == result.size() ? "active" : ""));
+                    "selected", option == result.size(), "className", option == result.size() ? "active" : ""));
         model.put("pageSizes", sizes);
         model.put("empty", messages.isEmpty());
         model.put("emptyText", query.isBlank() ? "No hay mensajes en esta carpeta." : "No se encontraron mensajes.");
         model.put("hasMessages", !messages.isEmpty());
         List<Map<String, Object>> messageModels = new ArrayList<>();
         for (ImapMailbox.Summary mail : messages) {
-            String state = mail.seen() ? "Leído" : "No leído";
+            boolean seen = mail.seen() || (!peek && String.valueOf(mail.uid()).equals(uid));
+            String state = seen ? "Leído" : "No leído";
             boolean outgoing = "Enviados".equals(selected.label());
             String contact = mail.contact(outgoing);
             String sender = filterSender(contact);
@@ -1066,11 +1235,17 @@ public final class MailServlet extends HttpServlet {
             item.put("uid", mail.uid());
             item.put("folder", folderName);
             item.put("state", state);
-            item.put("stateClass", (mail.seen() ? "is-read" : "is-unread")
+            item.put("stateClass", (seen ? "is-read" : "is-unread")
                     + (String.valueOf(mail.uid()).equals(uid) ? " is-selected" : ""));
-            item.put("icon", mail.seen() ? "fa-envelope-open" : "fa-envelope");
+            item.put("icon", seen ? "fa-envelope-open" : "fa-envelope");
             item.put("contactEmail", sender);
             item.put("contactName", contactName(contact, sender));
+            String display = contactName(contact, sender);
+            if (display.isBlank() || outgoing) display = mail.correspondents(outgoing);
+            item.put("displayName", display);
+            item.put("initials", initials(display));
+            item.put("shortDate", briefDate(mail.sent()));
+            item.put("epoch", mail.sent().getEpochSecond());
             messageModels.add(item);
         }
         model.put("messages", messageModels);
@@ -1084,9 +1259,9 @@ public final class MailServlet extends HttpServlet {
             return true;
         }
         String folder = request.getParameter("folder");
-        String destination = imap.deleteMessages(mailbox, folder, uids(request.getParameterValues("uid")), accessToken);
-        syncFolder(mailbox, folder, accessToken);
-        if (!folder.equals(destination)) syncFolder(mailbox, destination, accessToken);
+        long[] ids = uids(request.getParameterValues("uid"));
+        imap.deleteMessages(mailbox, folder, ids, accessToken);
+        updateCachedSelection(mailbox, folder, ids, null);
         String query = searchQuery(request.getParameter("q"));
         response.sendRedirect(mailboxHref(folder, query, page(request.getParameter("page")),
                 pageSize(request.getParameter("size"))));
@@ -1103,10 +1278,17 @@ public final class MailServlet extends HttpServlet {
         try {
             String source = request.getParameter("source");
             String target = request.getParameter("target");
-            imap.moveMessages(mailbox, source, target,
-                    uids(request.getParameterValues("uid")), accessToken);
-            syncFolder(mailbox, source, accessToken);
-            syncFolder(mailbox, target, accessToken);
+            long[] selectedIds = uids(request.getParameterValues("uid"));
+            if ("1".equals(request.getParameter("archive"))) {
+                target = cachedFolders(mailbox).stream().map(ImapMailbox.FolderInfo::name)
+                        .filter(MailServlet::isArchive).findFirst().orElse(null);
+                if (target == null) {
+                    target = imap.create(mailbox, "", "Archive", accessToken);
+                    syncFolders(mailbox, accessToken);
+                }
+            }
+            imap.moveMessages(mailbox, source, target, selectedIds, accessToken);
+            updateCachedSelection(mailbox, source, selectedIds, null);
             response.sendRedirect("mail?folder=" + url(source));
         } catch (IllegalArgumentException error) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST, "No fue posible mover el mensaje");
@@ -1544,13 +1726,16 @@ public final class MailServlet extends HttpServlet {
         String uid = request.getParameter("uid");
         if (!"GET".equals(request.getMethod()) || uid == null || !uid.matches("[0-9]{1,18}"))
             throw new IllegalArgumentException("Mensaje inválido");
-        ImapMailbox.Mail mail = imap.read(mailbox, request.getParameter("folder"), Long.parseLong(uid), accessToken);
+        ImapMailbox.Mail mail = imap.read(mailbox, request.getParameter("folder"), Long.parseLong(uid), accessToken, true);
         if (mail == null) throw new IllegalArgumentException("Mensaje inexistente");
         Map<String, String> images = new HashMap<>();
         int[] embeddedBytes = {0};
         String original = !mail.html() ? "<pre>" + htmlText(mail.body()) + "</pre>"
                 : mail.originalHtml().isBlank() ? mail.body() : mail.originalHtml();
+        boolean automaticPreview = "1".equals(request.getParameter("peek"));
         String content = MailHtml.render(original, source -> {
+            // Opening a folder must not request tracking images on behalf of the user.
+            if (automaticPreview && !source.regionMatches(true, 0, "data:image/", 0, 11)) return "";
             if (images.containsKey(source)) return images.get(source);
             if (images.size() >= 40) return "";
             String safe = imageSource(request.getContextPath(), source);
@@ -1707,53 +1892,6 @@ public final class MailServlet extends HttpServlet {
         return JsonParser.parseString(new GappDBHelper(config).executeStore(statement)).getAsJsonObject();
     }
 
-    private List<ImapMailbox.FolderInfo> foldersForRequest(HttpServletRequest request, HttpSession session,
-            String mailbox, String accessToken) throws Exception {
-        String requested = request.getParameter("folder");
-        String folder = requested == null || requested.isBlank() ? "INBOX" : requested;
-        String sessionKey = cacheSessionKey(mailbox, folder);
-        if ("refresh".equals(request.getParameter("action"))) {
-            syncFolders(mailbox, accessToken);
-            syncFolder(mailbox, folder, accessToken);
-            session.setAttribute(sessionKey, true);
-        }
-        List<ImapMailbox.FolderInfo> folders = cachedFolders(mailbox);
-        if (folders.isEmpty()) {
-            syncFolders(mailbox, accessToken);
-            syncFolder(mailbox, folder, accessToken);
-            folders = cachedFolders(mailbox);
-            session.setAttribute(sessionKey, true);
-        } else if (session.getAttribute(sessionKey) == null) {
-            session.setAttribute(sessionKey, true);
-            if (folders.stream().noneMatch(item -> item.name().equals(folder))) return folders;
-            ImapMailbox.MessagePage cached = cachedMessages(mailbox, folder, "", 1, 20);
-            boolean needsHydration = !cached.recipientsCached() || folders.stream()
-                    .anyMatch(item -> item.name().equals(folder) && item.total() > 0) && cached.total() == 0;
-            if (needsHydration) {
-                syncFolder(mailbox, folder, accessToken);
-                folders = cachedFolders(mailbox);
-            } else {
-                backgroundSync(mailbox, folder, accessToken);
-            }
-        }
-        return folders;
-    }
-
-    private void backgroundSync(String mailbox, String folder, String accessToken) {
-        String key = mailbox.toLowerCase(Locale.ROOT) + '\n' + folder;
-        if (!cacheSyncs.add(key)) return;
-        cacheExecutor.submit(() -> {
-            try {
-                syncFolders(mailbox, accessToken);
-                syncFolder(mailbox, folder, accessToken);
-            } catch (Exception error) {
-                getServletContext().log("No fue posible actualizar la caché IMAP de " + mailbox, error);
-            } finally {
-                cacheSyncs.remove(key);
-            }
-        });
-    }
-
     private List<ImapMailbox.FolderInfo> cachedFolders(String mailbox) {
         JsonObject result = checked(mailDbCall("mail_fn_cache_carpetas", mailbox));
         List<ImapMailbox.FolderInfo> folders = new ArrayList<>();
@@ -1762,7 +1900,8 @@ public final class MailServlet extends HttpServlet {
             folders.add(new ImapMailbox.FolderInfo(folder.get("name").getAsString(),
                     folder.get("label").getAsString(), folder.get("parent").getAsString(),
                     folder.get("root").getAsString(), folder.get("depth").getAsInt(),
-                    folder.get("unread").getAsInt(), folder.get("total").getAsInt()));
+                    folder.get("unread").getAsInt(), folder.get("total").getAsInt(),
+                    folder.get("uidValidity").getAsLong(), folder.get("uidNext").getAsLong()));
         }
         return folders;
     }
@@ -1829,6 +1968,76 @@ public final class MailServlet extends HttpServlet {
         checked(mailDbCall("mail_fn_cache_mensajes_guardar", gson.toJson(value)));
     }
 
+    // Only headers present in PostgreSQL. Always scope before counting and paginating.
+    private static final String FILTERED_HEADERS = """
+            with params as (select ?::jsonb as p), matches as (
+                select r.mensaje_resumen_id, r.mensaje_fecha, r.mensaje_uid
+                from public.mail_mensajes_resumen r
+                join public.mail_carpetas c using (carpeta_id)
+                cross join params
+                where c.carpeta_activa and lower(concat(c.usuario_id,'@',c.mail_domain)) = lower(p->>'email')
+                  and c.carpeta_imap = p->>'folder'
+                  and strpos(lower(r.mensaje_remitente), lower(p->>'matchFrom')) > 0
+                  and strpos(lower(coalesce(r.mensaje_para,'')), lower(p->>'matchTo')) > 0
+                  and strpos(lower(coalesce(r.mensaje_cc,'')), lower(p->>'matchCc')) > 0
+                  and strpos(lower(coalesce(r.mensaje_cco,'')), lower(p->>'matchBcc')) > 0
+                  and strpos(lower(r.mensaje_asunto), lower(p->>'matchSubject')) > 0
+                  and (p->>'query' = '' or strpos(lower(concat_ws(chr(10),r.mensaje_remitente,
+                        r.mensaje_para,r.mensaje_cc,r.mensaje_cco,r.mensaje_asunto)),lower(p->>'query')) > 0)
+                  and (p->>'status' is null or r.mensaje_leido = (p->>'status' = 'read'))
+                  and (p->>'since' is null or r.mensaje_fecha >= (p->>'since')::timestamptz)
+                  and (p->>'until' is null or r.mensaje_fecha < (p->>'until')::timestamptz)
+            ), totals as (
+                select count(*) as total, least(?::int, greatest(1, (count(*) + ?::int - 1) / ?::int)) as page
+                from matches
+            )
+            select t.total,t.page,r.mensaje_uid,r.mensaje_remitente,r.mensaje_para,r.mensaje_cc,r.mensaje_cco,
+                   r.mensaje_asunto,r.mensaje_fecha,r.mensaje_leido
+            from totals t left join lateral (
+                select mensaje_resumen_id from matches order by mensaje_fecha desc, mensaje_uid desc
+                limit ?::int offset (t.page-1)*?::int
+            ) m on true left join public.mail_mensajes_resumen r using (mensaje_resumen_id)
+            order by r.mensaje_fecha desc, r.mensaje_uid desc
+            """;
+
+    private ImapMailbox.MessagePage filteredHeaders(HttpServletRequest request, String mailbox, String folder,
+            String query, int page, int size) throws Exception {
+        JsonObject filters = json("email", mailbox);
+        filters.addProperty("folder", folder);
+        filters.addProperty("query", query);
+        for (String field : List.of("matchFrom", "matchTo", "matchCc", "matchBcc", "matchSubject"))
+            filters.addProperty(field, searchQuery(request.getParameter(field)));
+        String status = request.getParameter("status");
+        if ("read".equals(status) || "unread".equals(status)) filters.addProperty("status", status);
+        for (String field : List.of("since", "until")) {
+            String value = request.getParameter(field);
+            if (value == null || value.isBlank()) continue;
+            LocalDate day = LocalDate.parse(value);
+            if ("until".equals(field)) day = day.plusDays(1);
+            filters.addProperty(field, day.atStartOfDay(ZoneId.systemDefault()).toInstant().toString());
+        }
+        GappSQLStatement statement = new GappSQLStatement();
+        statement.setQuery(FILTERED_HEADERS);
+        statement.addParam(gson.toJson(filters));
+        statement.addParam(String.valueOf(page));
+        for (int i = 0; i < 4; i++) statement.addParam(String.valueOf(size));
+        ADO database = new ADO(getServletContext().getInitParameter("gappContactsDbFile"), true);
+        try (java.sql.ResultSet rows = database.executePreparedStmtRset(statement);
+                java.sql.Statement prepared = rows == null ? null : rows.getStatement()) {
+            if (rows == null || !rows.next()) throw new IllegalStateException("No fue posible consultar el correo");
+            int total = rows.getInt("total"), current = rows.getInt("page");
+            List<ImapMailbox.Summary> messages = new ArrayList<>();
+            if (total > 0) do {
+                messages.add(new ImapMailbox.Summary(rows.getLong("mensaje_uid"), rows.getString("mensaje_remitente"),
+                        java.util.Objects.toString(rows.getString("mensaje_para"), ""),
+                        java.util.Objects.toString(rows.getString("mensaje_cc"), ""),
+                        java.util.Objects.toString(rows.getString("mensaje_cco"), ""), rows.getString("mensaje_asunto"),
+                        rows.getTimestamp("mensaje_fecha").toInstant(), rows.getBoolean("mensaje_leido")));
+            } while (rows.next());
+            return new ImapMailbox.MessagePage(messages, total, current, size, true);
+        } finally { database.close(); }
+    }
+
     private ImapMailbox.MessagePage cachedMessages(String mailbox, String folder, String query, int page, int size) {
         JsonObject value = json("email", mailbox);
         value.addProperty("folder", folder);
@@ -1849,6 +2058,45 @@ public final class MailServlet extends HttpServlet {
         return new ImapMailbox.MessagePage(messages, result.get("total").getAsInt(),
                 result.get("page").getAsInt(), result.get("size").getAsInt(),
                 result.get("recipientsCached").getAsBoolean());
+    }
+
+    // Apply only the successful IMAP operation. A folder sync here would also import unrelated mail.
+    private void updateCachedSelection(String mailbox, String folder, long[] ids, Boolean seen) throws Exception {
+        GappSQLStatement statement = new GappSQLStatement();
+        statement.setQuery("""
+                with scope as (
+                    select carpeta_id from public.mail_carpetas
+                    where carpeta_activa and lower(concat(usuario_id,'@',mail_domain)) = lower(?)
+                      and carpeta_imap = ?
+                ), selection as (
+                    select carpeta_id, nullif(?,'')::boolean as seen, array(select jsonb_array_elements_text(?::jsonb)::bigint) as ids
+                    from scope
+                ), removed as (
+                    delete from public.mail_mensajes_resumen r using selection s
+                    where r.carpeta_id = s.carpeta_id and s.seen is null and r.mensaje_uid = any(s.ids)
+                    returning r.carpeta_id, -1 as delta, case when r.mensaje_leido then 0 else -1 end as unread
+                ), marked as (
+                    update public.mail_mensajes_resumen r set mensaje_leido = s.seen, mensaje_actualizado = now()
+                    from selection s where r.carpeta_id = s.carpeta_id and r.mensaje_leido <> s.seen
+                      and r.mensaje_uid = any(s.ids)
+                    returning r.carpeta_id, 0 as delta, case when r.mensaje_leido then -1 else 1 end as unread
+                ), counts as (
+                    select carpeta_id,sum(delta) as delta,sum(unread) as unread
+                    from (select * from removed union all select * from marked) changes group by carpeta_id
+                )
+                update public.mail_carpetas c set carpeta_total = greatest(0, c.carpeta_total + counts.delta),
+                    carpeta_no_leidos = greatest(0, c.carpeta_no_leidos + counts.unread), carpeta_actualizada = now()
+                from counts where c.carpeta_id = counts.carpeta_id returning c.carpeta_id
+                """);
+        statement.addParam(mailbox);
+        statement.addParam(folder);
+        statement.addParam(seen == null ? "" : seen.toString());
+        statement.addParam(gson.toJson(ids));
+        ADO database = new ADO(getServletContext().getInitParameter("gappContactsDbFile"), true);
+        try (java.sql.ResultSet rows = database.executePreparedStmtRset(statement);
+                java.sql.Statement prepared = rows == null ? null : rows.getStatement()) {
+            if (rows == null) throw new IllegalStateException("No fue posible actualizar la caché de correo");
+        } finally { database.close(); }
     }
 
     private void markRead(String mailbox, String folder, long uid) {
@@ -2171,7 +2419,7 @@ public final class MailServlet extends HttpServlet {
         model.put("contentClass", "mail-content");
         model.put("folderGroups", List.of());
         model.put("mailOpen", false);
-        List<ImapMailbox.FolderInfo> mailFolders = foldersForRequest(request, session, mailbox, accessToken);
+        List<ImapMailbox.FolderInfo> mailFolders = cachedFolders(mailbox);
         model.put("folderMenus", folderMenus(mailFolders, "", rememberedPageSize(request, session)));
         model.put("mailFoldersMenu", true);
         model.put("mailNavigationOnly", false);
@@ -2587,10 +2835,6 @@ public final class MailServlet extends HttpServlet {
         return json;
     }
 
-    static String cacheSessionKey(String mailbox, String folder) {
-        return "mail.cache.recipients.started." + mailbox.toLowerCase(Locale.ROOT) + '.' + folder;
-    }
-
     static List<Map<String, Object>> folderGroups(List<ImapMailbox.FolderInfo> folders, String selected, int size) {
         Map<String, List<ImapMailbox.FolderInfo>> children = new LinkedHashMap<>();
         for (ImapMailbox.FolderInfo folder : folders)
@@ -2622,7 +2866,12 @@ public final class MailServlet extends HttpServlet {
         return groups;
     }
 
+    private static ImapMailbox.FolderInfo emptyInbox() {
+        return new ImapMailbox.FolderInfo("INBOX", "Entrada", "", "INBOX", 0, 0, 0);
+    }
+
     static List<Map<String, Object>> folderMenus(List<ImapMailbox.FolderInfo> folders, String selected, int size) {
+        if (folders.isEmpty()) folders = List.of(emptyInbox());
         List<ImapMailbox.FolderInfo> system = folders.stream().filter(MailServlet::systemFolder).toList();
         List<ImapMailbox.FolderInfo> personal = folders.stream().filter(folder -> !systemFolder(folder)).toList();
         boolean personalSelected = personal.stream().anyMatch(folder -> folder.name().equals(selected));
@@ -2650,7 +2899,7 @@ public final class MailServlet extends HttpServlet {
                 + (systemFolder(folder) ? "mail-folder-system " : "")
                 + ("Papelera".equals(folder.label()) ? "mail-folder-trash " : "")
                 + "mail-folder-depth-" + Math.min(8, folder.depth() + 1));
-        model.put("href", mailboxHref(folder.name(), "", 1, size));
+        model.put("href", mailboxHref(folder.name(), "", 1, size) + "&action=refresh&nav=1");
         model.put("label", folder.label());
         model.put("count", (folder.unread() > 0 ? folder.unread() + " sin leer · " : "") + folder.total());
         model.put("navCount", "Borradores".equals(folder.label()) ? folder.total() : folder.unread());

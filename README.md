@@ -60,8 +60,18 @@ idempotente para crearla está en `db/mail_carpetas.sql`.
 El listado de carpetas y mensajes se sirve desde la caché reconstruible de
 `db_gatormail`, instalada con `db/mail_cache.sql`. Conserva remitente,
 destinatarios Para/CC/CCO, asunto, fecha, estado leído y la identidad IMAP `(carpeta, UIDVALIDITY, UID)`;
-los cuerpos y adjuntos permanecen exclusivamente en Dovecot. La primera
-hidratación consulta IMAP y las siguientes actualizaciones usan `UIDNEXT` y
+los cuerpos y adjuntos permanecen exclusivamente en Dovecot.
+
+La bandeja consulta mensajes nuevos al pulsar una carpeta o **Mostrar**.
+En un buzón sin caché, pulsar **Entrada** o **Mostrar** inicia la primera carga.
+No hay sondeo periódico. Abrir el correo, paginar, filtrar por encabezados
+(De, Para, CC, CCO y Asunto), fecha o estado y limpiar filtros usan PostgreSQL.
+Contenido, adjuntos y destacados requieren consultar IMAP y se limitan a
+mensajes anteriores al último `UIDNEXT` guardado. La vista previa automática
+se carga tras una actualización explícita. Marcar, mover o eliminar actualiza
+la selección en caché. La carpeta de destino refleja el cambio al actualizarla.
+
+Las siguientes actualizaciones usan `UIDNEXT` y
 `MODSEQ`. Si cambia `UIDVALIDITY` o se detecta una eliminación, se reconstruye
 únicamente la carpeta afectada. Abrir, responder, mover, eliminar y descargar
 siguen operando primero en IMAP y actualizan PostgreSQL sólo después del éxito.

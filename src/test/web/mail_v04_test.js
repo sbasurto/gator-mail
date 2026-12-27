@@ -1,0 +1,161 @@
+// Run from gator-mail after ./gradlew selfTest -PuiFixtureDir=/tmp/mail-fixtures
+// NODE_PATH=$(npm root -g) node src/test/web/mail_v04_test.js /tmp/mail-fixtures
+const {chromium, firefox} = require('@playwright/test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const fixtures = process.argv[2];
+const web = process.env.GATOR_MAIL_WEB || 'web';
+
+async function check(engine) {
+    const browser = await engine.launch(engine === chromium && process.env.CHROME_BIN
+        ? {executablePath:process.env.CHROME_BIN} : {});
+    try {
+        const p = await browser.newPage({viewport:{width:1366,height:768}});
+        p.setDefaultTimeout(3500);
+        const errors = [], posts = [];
+        p.on('pageerror', error => errors.push(String(error)));
+        await p.route('**/*', route => {
+            const request = route.request(), url = new URL(request.url());
+            const name = url.pathname;
+            if (name === '/gator-mail/mail') {
+                if (request.method() === 'POST') {
+                    const data = new URLSearchParams(request.postData());
+                    posts.push(data);
+                    return route.fulfill({json:{1:{starred:true,files:true,bytes:1024,excerpt:'Aviso de entrega'}}});
+                }
+                const sample = url.searchParams.get('sample') || 'message';
+                assert.match(sample,/^[a-z-]+$/);
+                return route.fulfill({body:fs.readFileSync(path.join(fixtures,sample+'.html')),
+                    contentType:'text/html;charset=UTF-8',headers:{'Content-Security-Policy':
+                        "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; object-src 'none'"}});
+            }
+            const relative = name.replace(/^\/gator-mail\//,'');
+            const candidates = name.startsWith('/elib/') ? ['../../internal/lib/external'+name.slice(5),
+                '../../internal/lib'+name.slice(5)] : [path.join(web,relative),path.join('web',relative),
+                path.join('../gator-lib-web-resources/src/META-INF/resources',relative)];
+            const file = candidates.find(file => fs.existsSync(file) && fs.statSync(file).isFile());
+            return file ? route.fulfill({path:file}) : route.fulfill({status:404,body:''});
+        });
+        const open = async sample => {
+            await p.goto('https://mail.test/gator-mail/mail?sample='+sample);
+            if (await p.isVisible('.swal2-confirm')) await p.click('.swal2-confirm');
+        };
+        const click = selector => p.locator(selector).first().click();
+        const gets = [];
+        p.on('request', r => {
+            const u = new URL(r.url());
+            if (r.method() === 'GET' && u.pathname.endsWith('/mail')) gets.push(u.searchParams);
+        });
+        await open('inbox');
+        await p.waitForLoadState('networkidle');
+        assert.equal(posts.length,0);
+        await click('.pool .star');
+        await p.waitForSelector('.pool .star[data-known="1"]');
+        assert.deepEqual(posts.map(form => form.get('action')),['poolDetails','messageFlag']);
+        assert.deepEqual(posts[0].getAll('uid'),['1']);
+        assert.equal(posts[1].get('value'),'0');
+        await click('.v-side a[data-folder="Sent"]');
+        assert.equal(gets.at(-1).get('folder'),'Sent');
+        assert.equal(gets.at(-1).get('action'),'refresh');
+        await p.waitForURL(url => !url.searchParams.has('action'));
+        await p.reload();
+        assert(!gets.at(-1).has('action'));
+        await open('inbox');
+        await click('[data-do=filter]');
+        await p.fill('#v-filter [name=matchFrom]','Ana');
+        await p.press('#v-filter [name=matchFrom]','Enter');
+        await p.waitForURL(/matchFrom=Ana/);
+        assert(!gets.at(-1).has('action'));
+        await click('#v-search [data-do=show]');
+        assert.equal(gets.at(-1).get('action'),'refresh');
+        assert.equal(gets.at(-1).get('matchFrom'),'Ana');
+        await p.waitForURL(url => !url.searchParams.has('action'));
+        posts.length = 0;
+        await open('message');
+        await p.waitForSelector('.has-file .star.on');
+        assert.equal(posts[0].get('action'),'poolDetails');
+        assert.equal(posts[0].getAll('uid').length,20);
+        assert.equal(posts[0].get('csrf'),'csrf-token');
+        assert(await p.locator('.brand img').evaluate(img => img.naturalWidth > 0));
+        const bounds = await p.locator('.scroller').boundingBox();
+        const tenth = await p.locator('tr[data-id]').nth(9).boundingBox();
+        assert(tenth.y + tenth.height <= bounds.y + bounds.height + 1);
+        await click('[popovertarget=preferences]');
+        assert.equal(await p.locator('#preferences a:visible').count(),3);
+        await p.keyboard.press('Escape');
+        await click('[data-mode=a]');
+        assert(!await p.isVisible('.reader'));
+        await click('[data-mode=b]');
+        assert((await p.locator('.reader').boundingBox()).x > 500);
+        await click('[data-mode=c]');
+        await click('[data-do=expand]');
+        assert(!await p.isVisible('.pool'));
+        await click('[data-do=back]');
+        await click('[data-do=columns]');
+        await click('#v-columns [name=files]');
+        await click('[data-do=columnsApply]');
+        assert(!await p.isVisible('.pool .files'));
+        await click('.mail-message-select');
+        assert(await p.isVisible('.bulk'));
+        await click('[data-do=deselect]');
+        assert(await p.isVisible('#v-search'));
+        await click('.pool .star.on');
+        await p.waitForSelector('.has-file .star:not(.on)');
+        assert.equal(posts.at(-1).get('action'),'messageFlag');
+        assert.equal(posts.at(-1).get('value'),'0');
+        await click('[data-do=filter]');
+        const fields = {matchFrom:'Laura',matchTo:'ventas@',matchCc:'logística',matchBcc:'archivo',
+            matchSubject:'Entrega & envío',matchBody:'solicitud #02'};
+        for (const [key,value] of Object.entries(fields)) await p.fill('#v-filter [name='+key+']',value);
+        await click('[data-days="6"]');
+        await click('#v-filter [name=star]');
+        await click('[data-do=apply]');
+        await p.waitForURL(/star=1/);
+        assert(!gets.at(-1).has("action"));
+        assert(new URL(p.url()).searchParams.get('since'));
+        await click('[data-do=filter]');
+        for (const [key,value] of Object.entries(fields)) {
+            assert.equal(new URL(p.url()).searchParams.get(key),value);
+            assert.equal(await p.inputValue('#v-filter [name='+key+']'),value);
+            assert.equal(new URL(await p.locator('.v-open').first().getAttribute('href')).searchParams.get(key),value);
+        }
+        await click('#v-filter [data-do=clear]');
+        await p.waitForURL(url => !url.searchParams.has('matchFrom'));
+        assert(!gets.at(-1).has('action'));
+        for (const screen of ['filters','users']) {
+            await open(screen);
+            await click('.records tbody .icon');
+            assert(await p.isVisible('#v-record form input[name=name]'));
+            assert.equal(await p.locator('#v-record .btn-primary').evaluate(b => getComputedStyle(b).backgroundColor),
+                'rgb(8, 95, 155)');
+            await click('#v-record .v-cancel');
+            await click('[data-do=createRecord]');
+            assert(await p.isVisible('#v-record form'));
+            await p.keyboard.press('Escape');
+        }
+        await open('options');
+        await p.selectOption('.mail-theme-choice','green');
+        assert.equal(await p.getAttribute('html','data-mail-theme'),'green');
+        await open('compose');
+        assert(await p.isVisible('.mail-compose-form'));
+        await open('challenge');
+        assert(!await p.isVisible('.v-side'));
+        await p.setViewportSize({width:390,height:768});
+        await open('message');
+        assert.equal(await p.locator('.modes .v-icon:visible').count(),3);
+        assert((await p.locator('tr[data-id]').first().boundingBox()).width >= 375);
+        await click('[data-do=filter]');
+        assert.equal(await p.locator('#v-filter .dateChoices span:visible').count(),3);
+        assert(await p.isVisible('#v-filter [data-do=clear] span'));
+        assert(await p.locator('#v-filter').evaluate(d => d.scrollWidth <= d.clientWidth + 1));
+        await p.keyboard.press('Escape');
+        await click('[data-do=folders]');
+        assert(await p.isVisible('.v-side'));
+        assert.deepEqual(errors,[]);
+        console.log(engine.name(), 'Gator Mail v04 OK');
+    } finally {
+        await browser.close();
+    }
+}
+(async () => { for (const engine of [chromium,firefox]) await check(engine); })();
