@@ -154,6 +154,19 @@ async function check(engine) {
         assert(!await p.isVisible('.pool .files'));
         await click('.mail-message-select');
         assert(await p.isVisible('.bulk'));
+        await p.locator('.mail-message-select').nth(1).check();
+        await click('#mail-delete-selected');
+        await p.waitForSelector('.swal2-popup');
+        for (const action of ['.swal2-confirm', '.swal2-cancel']) {
+            const button = p.locator(action);
+            const color = () => button.evaluate(el => getComputedStyle(el).color);
+            assert.equal(await color(), 'rgb(255, 255, 255)');
+            await button.hover();
+            assert.equal(await color(), 'rgb(255, 255, 255)');
+        }
+        await click('.swal2-cancel');
+        await p.waitForSelector('.swal2-popup', {state:'hidden'});
+        assert.equal(await p.locator('.mail-message-select:checked').count(), 2);
         await click('[data-do=deselect]');
         assert(await p.isVisible('#v-search'));
         await click('.pool .star.on');

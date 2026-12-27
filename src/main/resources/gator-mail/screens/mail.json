@@ -21,7 +21,7 @@
           {"tag":"script", "if":"mailContent", "attrs":{"src":"${contextPath}/assets/pool.js?v=9d748813418b","defer":"true"}},
           {"tag":"link", "if":"controlView", "attrs":{"rel":"stylesheet","href":"${contextPath}/css/mail-pools.css?v=a3601cad7093"}},
           { "tag": "script", "attrs": { "src": "${contextPath}/js/gator-mail.js?v=85cffd991017", "defer": "true" } },
-          { "tag": "link", "if":"mailContent", "attrs":{"rel":"stylesheet", "href":"${contextPath}/css/mail-v04.css?v=44114765597b"} },
+          { "tag": "link", "if":"mailContent", "attrs":{"rel":"stylesheet", "href":"${contextPath}/css/mail-v04.css?v=abd5beab2f0b"} },
           { "tag": "link", "if":"mailboxView", "attrs":{"rel":"stylesheet", "href":"${contextPath}/css/mail-filtros-v05.css?v=9c5d0b7c6c09"} },
           { "tag": "script", "if":"mailContent", "attrs":{"src":"${contextPath}/js/mail-v04.js?v=5352ebfa3b8b", "defer":"true"} }
         ]

@@ -4,11 +4,12 @@
 *{box-sizing:border-box}
 &,h1,h2,p{margin:0}
 &{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-button,select,input,textarea{font:inherit;color:inherit}
+button:not(:where(.swal2-styled)),select,input,textarea{font:inherit;color:inherit}
+.swal2-actions{--swal2-cancel-button-background-color:#526273}
 button,a,select,input[type=checkbox]{cursor:pointer}
 :where(.top,.pool,.v-side,.actions,.foot,.v-dialog,.v-pop,.records,.deskHead,.subnav,.extras) :is(button,a):not(:where(.btn,.swal2-styled)){display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;background:none;border:0;text-decoration:none;color:inherit;padding:0;border-radius:5px;min-height:30px}
-button:hover,a:hover,.outline:hover{background:#e7f3fd;color:var(--blue)}
-button:disabled{opacity:.42;cursor:default;background:none}
+button:not(:where(.swal2-styled)):hover,a:hover,.outline:hover{background:#e7f3fd;color:var(--blue)}
+button:not(:where(.swal2-styled)):disabled{opacity:.42;cursor:default;background:none}
 :focus-visible{outline:2px solid #1686c9;outline-offset:-2px}
 input[type=checkbox]{accent-color:var(--blue);width:15px;height:15px;margin:0;vertical-align:middle}
 input:not([type=checkbox]),select,textarea,.outline,.primary{border:1px solid #c3d3e2;border-radius:6px;min-width:0;background:white;padding:0 10px;height:34px}
